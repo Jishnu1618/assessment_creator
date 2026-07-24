@@ -70,7 +70,7 @@ function ToolModal({ tool, onClose }: { tool: Tool; onClose: () => void }) {
   return (
     <div className="fixed inset-0 z-[100] flex items-center justify-center">
       <div className="absolute inset-0 bg-black/40 backdrop-blur-sm" onClick={onClose} />
-      <div className="relative bg-white rounded-2xl shadow-2xl w-full max-w-lg mx-4 p-6 animate-scale-up z-10 max-h-[90vh] overflow-y-auto">
+      <div className="relative bg-slate-900/5 dark:bg-zinc-950/20 backdrop-blur-xl border border-slate-900/10 dark:border-zinc-800/35 rounded-2xl shadow-2xl w-full max-w-lg mx-4 p-6 animate-scale-up z-10 max-h-[90vh] overflow-y-auto">
         <div className="flex items-center justify-between mb-5">
           <div className="flex items-center gap-3">
             <div className="w-10 h-10 rounded-xl flex items-center justify-center" style={{ background: tool.color + '20' }}>
@@ -91,7 +91,7 @@ function ToolModal({ tool, onClose }: { tool: Tool; onClose: () => void }) {
               onChange={(e) => setPrompt(e.target.value)}
               placeholder={`e.g. A lesson plan for Class 8 Science on the topic of Electricity for a 45-minute class...`}
               rows={4}
-              className="mt-1.5 w-full px-3.5 py-3 rounded-xl border border-[#E5E5E5] text-[14px] font-display text-primary outline-none focus:border-orange-400 transition-all resize-none"
+              className="mt-1.5 w-full px-3.5 py-3 rounded-xl border border-slate-900/10 dark:border-zinc-800/40 text-[14px] font-display text-primary dark:text-white bg-slate-950/5 dark:bg-black/20 outline-none focus:border-orange-400 dark:focus:border-orange-500 transition-all resize-none"
             />
           </div>
 
@@ -115,7 +115,7 @@ function ToolModal({ tool, onClose }: { tool: Tool; onClose: () => void }) {
           </button>
 
           {result && (
-            <div className="bg-[#F8F8F8] rounded-xl border border-[#EBEBEB] p-4">
+            <div className="bg-slate-950/10 dark:bg-black/30 rounded-xl border border-slate-900/10 dark:border-zinc-800/30 p-4">
               <p className="text-[12px] font-semibold text-muted font-display uppercase tracking-wide mb-2">Generated Output</p>
               <pre className="text-[13px] font-display text-primary whitespace-pre-wrap leading-relaxed">{result}</pre>
             </div>
@@ -149,7 +149,7 @@ export default function ToolkitPage() {
               <button
                 key={tool.id}
                 onClick={() => setActiveTool(tool)}
-                className="bg-white rounded-2xl border border-[#EBEBEB] p-5 hover:shadow-sm hover:border-[#D0D0D0] transition-all cursor-pointer group text-left flex items-start gap-4"
+                className="bg-slate-900/5 dark:bg-zinc-950/20 border border-slate-900/10 dark:border-zinc-800/35 rounded-2xl p-5 hover:bg-slate-900/10 dark:hover:bg-zinc-950/30 hover:shadow-xl transition-all cursor-pointer group text-left flex items-start gap-4"
               >
                 <div
                   className="w-12 h-12 rounded-xl flex items-center justify-center shrink-0 transition-transform duration-200 group-hover:scale-105"
