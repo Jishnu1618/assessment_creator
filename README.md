@@ -166,8 +166,7 @@ EduAi is fully optimized for containerless cloud deployment using state-of-the-a
 For detailed, step-by-step cloud setup, environment variable configurations, SSL/TLS parameter binding, and troubleshooting guidelines, please refer to the dedicated:
 👉 **[Cloud Deployment Guide (DEPLOYMENT.md)](./DEPLOYMENT.md)**
 
-> [!CAUTION]
-> **Security Reminder**: Never commit absolute secrets, connection credentials, or Gemini API keys to the repository. Always inject them securely using the Vercel and Render dashboard environment variables panels as documented in the deployment guide.
+
 
 ---
 
