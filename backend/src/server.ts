@@ -11,6 +11,8 @@ import { wsManager } from './services/wsManager.js';
 import assignmentRouter from './routes/assignment.js';
 import groupsRouter from './routes/groups.js';
 import libraryRouter from './routes/library.js';
+import schoolsRouter from './routes/schools.js';
+import profileRouter from './routes/profile.js';
 
 dotenv.config();
 
@@ -33,6 +35,8 @@ app.use(express.json());
 app.use('/api/assignments', assignmentRouter);
 app.use('/api/groups', groupsRouter);
 app.use('/api/library', libraryRouter);
+app.use('/api/schools', schoolsRouter);
+app.use('/api/profile', profileRouter);
 
 // Health check endpoint
 app.get('/health', (req: Request, res: Response) => {

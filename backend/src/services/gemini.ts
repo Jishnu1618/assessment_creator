@@ -1,6 +1,7 @@
 import { GoogleGenAI, Type, Schema } from '@google/genai';
 import dotenv from 'dotenv';
 import { IQuestionType, IGeneratedPaper } from '../models/Assignment.js';
+import { retrieveRelevantContext } from './ragService.js';
 
 dotenv.config();
 
@@ -61,18 +62,21 @@ const responseSchema: Schema = {
 };
 
 export const generateAssignmentPaper = async (params: {
+  assignmentId?: string;
   title: string;
   className: string;
   subject: string;
+  schoolName?: string;
   questionTypes: IQuestionType[];
   additionalInfo?: string;
   language?: string;
   referenceFileContent?: string;
   onProgress?: (status: string, percentage: number) => void;
 }): Promise<IGeneratedPaper> => {
-  const { title, className, subject, questionTypes, additionalInfo, language, referenceFileContent, onProgress } = params;
+  const { assignmentId, title, className, subject, schoolName, questionTypes, additionalInfo, language, referenceFileContent, onProgress } = params;
 
   const targetLanguage = language || 'English';
+  const effectiveSchoolName = schoolName || 'Delhi Public School, Sector-4, Bokaro';
 
   // Calculate maximum marks expected
   const expectedMaxMarks = questionTypes.reduce((sum, qt) => sum + qt.count * qt.marks, 0);
@@ -92,7 +96,7 @@ export const generateAssignmentPaper = async (params: {
   - **Topic/Title:** ${title}
   - **Subject:** ${subject}
   - **Class / Grade:** ${className}
-  - **School Name:** Delhi Public School, Sector-4, Bokaro
+  - **School Name:** ${effectiveSchoolName}
   - **Time Allowed:** 45 minutes
   - **Total Marks:** ${expectedMaxMarks}
   - **Language:** ${targetLanguage}
@@ -119,8 +123,18 @@ export const generateAssignmentPaper = async (params: {
 5. Do NOT include raw markdown formatting inside the JSON values, but keep standard formulas or linebreaks if needed.`;
 
   try {
+    // 0. Vector Context Retrieval (RAG)
+    if (assignmentId) {
+      onProgress?.('[Syllabus Analyst Agent] Querying vector DB for relevant curriculum context...', 15);
+      const ragContext = await retrieveRelevantContext(assignmentId, `${title} ${subject} ${className}`);
+      if (ragContext) {
+        prompt += `\n\n**Curriculum Excerpts Retrieved from Vector Database (ChromaDB):**\n${ragContext}\nEnsure all questions and answers align closely with these verified syllabus excerpts.`;
+        onProgress?.('[Syllabus Analyst Agent] Injected verified syllabus excerpts into prompt context.', 25);
+      }
+    }
+
     // 1. Drafting Agent
-    onProgress?.('[Drafting Agent] Generating initial questions...', 30);
+    onProgress?.('[Drafting Agent] Generating initial questions...', 35);
     console.log(`[Drafting Agent] Generating initial paper layout...`);
     const draftResponseText = await callGeminiModel(prompt, responseSchema, 0.2);
     const draftPaper = JSON.parse(draftResponseText) as IGeneratedPaper;

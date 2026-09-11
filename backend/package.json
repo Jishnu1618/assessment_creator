@@ -15,20 +15,25 @@
   "license": "ISC",
   "dependencies": {
     "@google/genai": "^2.6.0",
+    "@langchain/textsplitters": "^1.0.1",
     "@types/cors": "^2.8.19",
     "@types/express": "^5.0.6",
+    "@types/multer": "^2.2.0",
     "@types/node": "^25.9.1",
+    "@types/pdf-parse": "^1.1.5",
     "@types/ws": "^8.18.1",
     "bullmq": "^5.77.4",
+    "chromadb": "^3.5.0",
     "cors": "^2.8.6",
     "dotenv": "^17.4.2",
     "express": "^5.2.1",
     "ioredis": "^5.11.0",
     "mongoose": "^9.6.2",
+    "multer": "^2.3.0",
+    "pdf-parse": "^2.4.5",
     "puppeteer": "^25.1.0",
     "tsx": "^4.22.3",
     "typescript": "^6.0.3",
     "ws": "^8.21.0"
-  },
-  "devDependencies": {}
+  }
 }

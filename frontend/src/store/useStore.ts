@@ -1,4 +1,5 @@
 import { create } from 'zustand';
+import { useAuthStore } from './useAuthStore';
 
 export interface QuestionTypeRow {
   id: string;
@@ -729,27 +730,53 @@ export const useStore = create<EduStore>((set, get) => ({
     });
 
     try {
-      console.log('Sending creation request to backend via JSON...');
-      
-      const payload = {
-        title,
-        className,
-        subject,
-        dueDate: state.dueDate || getTomorrowDateStringStore(),
-        questionTypes: state.questionTypes,
-        additionalInfo: state.additionalInfo || '',
-        language: state.language || 'English',
-        uploadedFileName: state.uploadedFileName || null,
-        uploadedFileSize: state.uploadedFileSize || null,
-      };
+      let response: Response;
 
-      const response = await fetch(`${API_BASE_URL}/api/assignments`, {
-        method: 'POST',
-        headers: {
-          'Content-Type': 'application/json',
-        },
-        body: JSON.stringify(payload),
-      });
+      const currentSchool = useAuthStore.getState().currentSchool;
+      const schoolName = currentSchool?.name || 'Delhi Public School';
+
+      if (state.uploadedFileObject) {
+        console.log('Sending creation request with attached curriculum document (FormData) for RAG indexing...');
+        const formData = new FormData();
+        formData.append('file', state.uploadedFileObject);
+        formData.append('title', title);
+        formData.append('className', className);
+        formData.append('subject', subject);
+        formData.append('schoolName', schoolName);
+        formData.append('dueDate', state.dueDate || getTomorrowDateStringStore());
+        formData.append('questionTypes', JSON.stringify(state.questionTypes));
+        formData.append('additionalInfo', state.additionalInfo || '');
+        formData.append('language', state.language || 'English');
+        formData.append('uploadedFileName', state.uploadedFileName || state.uploadedFileObject.name);
+        formData.append('uploadedFileSize', state.uploadedFileSize || `${(state.uploadedFileObject.size / 1024).toFixed(1)} KB`);
+
+        response = await fetch(`${API_BASE_URL}/api/assignments`, {
+          method: 'POST',
+          body: formData,
+        });
+      } else {
+        console.log('Sending creation request to backend via JSON...');
+        const payload = {
+          title,
+          className,
+          subject,
+          schoolName,
+          dueDate: state.dueDate || getTomorrowDateStringStore(),
+          questionTypes: state.questionTypes,
+          additionalInfo: state.additionalInfo || '',
+          language: state.language || 'English',
+          uploadedFileName: state.uploadedFileName || null,
+          uploadedFileSize: state.uploadedFileSize || null,
+        };
+
+        response = await fetch(`${API_BASE_URL}/api/assignments`, {
+          method: 'POST',
+          headers: {
+            'Content-Type': 'application/json',
+          },
+          body: JSON.stringify(payload),
+        });
+      }
 
       if (!response.ok) {
         throw new Error('Failed to create assignment on backend server');

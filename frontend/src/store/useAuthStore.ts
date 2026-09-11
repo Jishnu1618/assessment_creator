@@ -1,36 +1,69 @@
 import { create } from 'zustand';
 import { persist } from 'zustand/middleware';
 
+const API_BASE_URL = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:5000';
+
 export interface UserProfile {
-  id: string;
+  id?: string;
+  _id?: string;
   name: string;
   email: string;
   role: string;
-  avatar: string; // URL to avatar image
+  avatar: string;
+  department?: string;
+  bio?: string;
+  schoolId?: string;
 }
 
 export interface School {
-  id: string;
+  id?: string;
+  _id?: string;
   name: string;
   city: string;
+  board?: string;
+  tagline?: string;
   logo: string;
+  isDefault?: boolean;
 }
 
 export type Theme = 'light' | 'dark' | 'system';
+
+export const AVATAR_PRESETS = [
+  { id: 'monkey', label: 'Primary Avatar', src: '/avatar-monkey-large.jpg' },
+  { id: 'ape', label: 'Classic Ape', src: '/Avatar.png' },
+  { id: 'mentor', label: 'STEM Mentor', src: 'https://images.unsplash.com/photo-1534528741775-53994a69daeb?w=150&auto=format&fit=crop&q=80' },
+  { id: 'prof_male', label: 'Educator (Male)', src: 'https://images.unsplash.com/photo-1507003211169-0a1dd7228f2d?w=150&auto=format&fit=crop&q=80' },
+  { id: 'prof_female', label: 'Educator (Female)', src: 'https://images.unsplash.com/photo-1573496359142-b8d87734a5a2?w=150&auto=format&fit=crop&q=80' },
+  { id: 'scholar', label: 'Senior Scholar', src: 'https://images.unsplash.com/photo-1500648767791-00dcc994a43e?w=150&auto=format&fit=crop&q=80' },
+];
+
+export const SCHOOL_LOGO_PRESETS = [
+  { id: 'dps', label: 'Delhi Public School', src: '/delhi-public-school-logo-compact.png' },
+  { id: 'crest', label: 'Royal Academy Crest', src: 'https://images.unsplash.com/photo-1546410531-bb4caa6b424d?w=150&auto=format&fit=crop&q=80' },
+  { id: 'stem', label: 'Global Science Academy', src: 'https://images.unsplash.com/photo-1509062522246-3755977927d7?w=150&auto=format&fit=crop&q=80' },
+];
 
 interface AuthStore {
   // Auth state
   isLoggedIn: boolean;
   user: UserProfile | null;
+  profiles: UserProfile[];
   login: (user: UserProfile) => void;
   logout: () => void;
   updateProfile: (updates: Partial<UserProfile>) => void;
+  saveProfile: (updates: Partial<UserProfile>) => Promise<void>;
+  createNewProfile: (profile: Omit<UserProfile, 'id' | '_id'>) => Promise<void>;
+  fetchProfile: () => Promise<void>;
 
   // School state
   currentSchool: School | null;
   availableSchools: School[];
   switchSchool: (schoolId: string) => void;
   signOutFromSchool: () => void;
+  fetchSchools: () => Promise<void>;
+  addSchool: (schoolData: Omit<School, 'id' | '_id'>) => Promise<School>;
+  updateSchool: (schoolId: string, updates: Partial<School>) => Promise<School>;
+  deleteSchool: (schoolId: string) => Promise<void>;
 
   // Theme
   theme: Theme;
@@ -51,11 +84,12 @@ interface Notification {
 }
 
 const defaultUser: UserProfile = {
-  id: '1',
   name: 'John Doe',
   email: 'john.doe@dps.edu.in',
   role: 'Senior Teacher',
   avatar: '/avatar-monkey-large.jpg',
+  department: 'Science & Mathematics',
+  bio: 'Passionate STEM educator focused on interactive assessments.',
 };
 
 const defaultSchools: School[] = [
@@ -63,19 +97,28 @@ const defaultSchools: School[] = [
     id: 'dps-bokaro',
     name: 'Delhi Public School',
     city: 'Bokaro Steel City',
+    board: 'CBSE',
+    tagline: 'Service Before Self',
     logo: '/delhi-public-school-logo-compact.png',
+    isDefault: true,
   },
   {
     id: 'dps-ranchi',
     name: 'Delhi Public School',
     city: 'Ranchi',
+    board: 'CBSE',
+    tagline: 'Excellence in Learning',
     logo: '/delhi-public-school-logo-compact.png',
+    isDefault: true,
   },
   {
     id: 'dav-dhanbad',
     name: 'DAV Public School',
     city: 'Dhanbad',
+    board: 'CBSE',
+    tagline: 'Work is Worship',
     logo: '/delhi-public-school-logo-compact.png',
+    isDefault: true,
   },
 ];
 
@@ -107,10 +150,12 @@ export const useAuthStore = create<AuthStore>()(
   persist(
     (set, get) => ({
       // Auth state
-      isLoggedIn: true, // Default logged in with John Doe
+      isLoggedIn: true,
       user: defaultUser,
+      profiles: [defaultUser],
       login: (user) => set({ isLoggedIn: true, user }),
       logout: () => set({ isLoggedIn: false, user: null }),
+      
       updateProfile: (updates) => {
         const current = get().user;
         if (current) {
@@ -118,26 +163,222 @@ export const useAuthStore = create<AuthStore>()(
         }
       },
 
+      saveProfile: async (updates) => {
+        try {
+          const current = get().user;
+          const merged = { ...(current || defaultUser), ...updates };
+          set({ user: merged });
+
+          const res = await fetch(`${API_BASE_URL}/api/profile`, {
+            method: 'PUT',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify(merged),
+          });
+
+          if (res.ok) {
+            const serverProfile = await res.json();
+            set({ user: serverProfile });
+          }
+        } catch (err) {
+          console.warn('Failed to sync profile to server; saved locally:', err);
+        }
+      },
+
+      createNewProfile: async (profileData) => {
+        try {
+          const res = await fetch(`${API_BASE_URL}/api/profile`, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify(profileData),
+          });
+
+          let newProf: UserProfile;
+          if (res.ok) {
+            newProf = await res.json();
+          } else {
+            newProf = { ...profileData, id: Date.now().toString() };
+          }
+
+          set((state) => ({
+            user: newProf,
+            profiles: [...state.profiles, newProf],
+            isLoggedIn: true,
+          }));
+        } catch (err) {
+          console.warn('Offline fallback for new profile creation:', err);
+          const fallbackProf = { ...profileData, id: Date.now().toString() };
+          set((state) => ({
+            user: fallbackProf,
+            profiles: [...state.profiles, fallbackProf],
+            isLoggedIn: true,
+          }));
+        }
+      },
+
+      fetchProfile: async () => {
+        try {
+          const res = await fetch(`${API_BASE_URL}/api/profile`);
+          if (res.ok) {
+            const data = await res.json();
+            if (data && data.name) {
+              set({ user: data });
+            }
+          }
+        } catch (err) {
+          console.warn('Offline: using local profile state:', err);
+        }
+      },
+
       // School state
       currentSchool: defaultSchools[0],
       availableSchools: defaultSchools,
+
       switchSchool: (schoolId) => {
-        const school = get().availableSchools.find((s) => s.id === schoolId);
+        const school = get().availableSchools.find(
+          (s) => s.id === schoolId || s._id === schoolId
+        );
         if (school) set({ currentSchool: school });
       },
+
       signOutFromSchool: () => set({ currentSchool: null }),
+
+      fetchSchools: async () => {
+        try {
+          const res = await fetch(`${API_BASE_URL}/api/schools`);
+          if (res.ok) {
+            const data: School[] = await res.json();
+            if (Array.isArray(data) && data.length > 0) {
+              const formatted = data.map((s) => ({
+                ...s,
+                id: s._id || s.id,
+              }));
+              set({ availableSchools: formatted });
+              // Keep currentSchool in sync if it was selected
+              const current = get().currentSchool;
+              if (current) {
+                const match = formatted.find(
+                  (s) => s.id === current.id || s._id === current._id || s.name === current.name
+                );
+                if (match) set({ currentSchool: match });
+              } else {
+                set({ currentSchool: formatted[0] });
+              }
+            }
+          }
+        } catch (err) {
+          console.warn('Offline: using local schools list:', err);
+        }
+      },
+
+      addSchool: async (schoolData) => {
+        try {
+          const res = await fetch(`${API_BASE_URL}/api/schools`, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify(schoolData),
+          });
+
+          let newSchool: School;
+          if (res.ok) {
+            const serverSchool = await res.json();
+            newSchool = { ...serverSchool, id: serverSchool._id || serverSchool.id };
+          } else {
+            newSchool = { ...schoolData, id: `local-${Date.now()}` };
+          }
+
+          set((state) => ({
+            availableSchools: [...state.availableSchools, newSchool],
+            currentSchool: newSchool,
+          }));
+
+          return newSchool;
+        } catch (err) {
+          console.warn('Offline fallback for school addition:', err);
+          const fallbackSchool = { ...schoolData, id: `local-${Date.now()}` };
+          set((state) => ({
+            availableSchools: [...state.availableSchools, fallbackSchool],
+            currentSchool: fallbackSchool,
+          }));
+          return fallbackSchool;
+        }
+      },
+
+      updateSchool: async (schoolId, updates) => {
+        try {
+          const res = await fetch(`${API_BASE_URL}/api/schools/${schoolId}`, {
+            method: 'PUT',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify(updates),
+          });
+
+          let updatedSchool: School;
+          if (res.ok) {
+            const serverSchool = await res.json();
+            updatedSchool = { ...serverSchool, id: serverSchool._id || serverSchool.id };
+          } else {
+            const current = get().availableSchools.find((s) => s.id === schoolId || s._id === schoolId);
+            updatedSchool = { ...current, ...updates, id: schoolId } as School;
+          }
+
+          set((state) => {
+            const nextList = state.availableSchools.map((s) =>
+              s.id === schoolId || s._id === schoolId ? updatedSchool : s
+            );
+            const nextCurrent =
+              state.currentSchool?.id === schoolId || state.currentSchool?._id === schoolId
+                ? updatedSchool
+                : state.currentSchool;
+            return { availableSchools: nextList, currentSchool: nextCurrent };
+          });
+
+          return updatedSchool;
+        } catch (err) {
+          console.warn('Offline fallback for school update:', err);
+          const current = get().availableSchools.find((s) => s.id === schoolId || s._id === schoolId);
+          const updatedSchool = { ...current, ...updates, id: schoolId } as School;
+          set((state) => ({
+            availableSchools: state.availableSchools.map((s) =>
+              s.id === schoolId || s._id === schoolId ? updatedSchool : s
+            ),
+            currentSchool:
+              state.currentSchool?.id === schoolId || state.currentSchool?._id === schoolId
+                ? updatedSchool
+                : state.currentSchool,
+          }));
+          return updatedSchool;
+        }
+      },
+
+      deleteSchool: async (schoolId) => {
+        try {
+          await fetch(`${API_BASE_URL}/api/schools/${schoolId}`, {
+            method: 'DELETE',
+          });
+        } catch (err) {
+          console.warn('Offline delete school fallback:', err);
+        }
+
+        set((state) => {
+          const filtered = state.availableSchools.filter(
+            (s) => s.id !== schoolId && s._id !== schoolId
+          );
+          let nextCurrent = state.currentSchool;
+          if (state.currentSchool?.id === schoolId || state.currentSchool?._id === schoolId) {
+            nextCurrent = filtered.length > 0 ? filtered[0] : null;
+          }
+          return { availableSchools: filtered, currentSchool: nextCurrent };
+        });
+      },
 
       // Theme
       theme: 'light',
       setTheme: (theme) => {
         set({ theme });
-        // Apply theme to DOM
         if (theme === 'dark') {
           document.documentElement.classList.add('dark');
         } else if (theme === 'light') {
           document.documentElement.classList.remove('dark');
         } else {
-          // System
           const prefersDark = window.matchMedia('(prefers-color-scheme: dark)').matches;
           if (prefersDark) {
             document.documentElement.classList.add('dark');
@@ -161,7 +402,9 @@ export const useAuthStore = create<AuthStore>()(
       partialize: (state) => ({
         isLoggedIn: state.isLoggedIn,
         user: state.user,
+        profiles: state.profiles,
         currentSchool: state.currentSchool,
+        availableSchools: state.availableSchools,
         theme: state.theme,
       }),
     }

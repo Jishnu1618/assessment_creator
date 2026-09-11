@@ -1,10 +1,17 @@
 import { Router, Request, Response } from 'express';
+import multer from 'multer';
 import Assignment from '../models/Assignment.js';
 import { generatePDFBuffer } from '../services/pdf.js';
 import { wsManager } from '../services/wsManager.js';
 import { generateAssignmentPaper } from '../services/gemini.js';
+import { ingestDocument, deleteCollection } from '../services/ragService.js';
 
 const router = Router();
+
+const upload = multer({
+  storage: multer.memoryStorage(),
+  limits: { fileSize: 30 * 1024 * 1024 }, // 30 MB max file size
+});
 
 // GET all assignments
 router.get('/', async (req: Request, res: Response) => {
@@ -56,10 +63,31 @@ router.get('/:id/pdf', async (req: Request, res: Response) => {
   }
 });
 
-// POST create new assignment
-router.post('/', async (req: Request, res: Response) => {
+// POST create new assignment with optional file upload (RAG indexing)
+router.post('/', upload.single('file'), async (req: Request, res: Response) => {
   try {
-    const { title, className, subject, dueDate, questionTypes, additionalInfo, language, uploadedFileName, uploadedFileSize } = req.body;
+    const body = req.body;
+    let questionTypes = body.questionTypes;
+    if (typeof questionTypes === 'string') {
+      try {
+        questionTypes = JSON.parse(questionTypes);
+      } catch {
+        questionTypes = [];
+      }
+    }
+
+    const { title, className, subject, dueDate, additionalInfo, language, schoolName } = body;
+    let uploadedFileName = body.uploadedFileName;
+    let uploadedFileSize = body.uploadedFileSize;
+
+    const fileBuffer = req.file?.buffer;
+    const fileOriginalName = req.file?.originalname;
+
+    if (req.file) {
+      uploadedFileName = req.file.originalname;
+      const sizeKb = (req.file.size / 1024).toFixed(1);
+      uploadedFileSize = `${sizeKb} KB`;
+    }
 
     if (!title || !dueDate || !questionTypes || !Array.isArray(questionTypes)) {
       return res.status(400).json({ message: 'Missing required parameters: title, dueDate, or questionTypes' });
@@ -83,14 +111,36 @@ router.post('/', async (req: Request, res: Response) => {
     });
 
     const savedAssignment = await assignment.save();
+    const assignmentId = savedAssignment._id.toString();
     
-    // Process asynchronously without BullMQ
-    const processAssignment = async (assignmentId: string, data: any) => {
+    // Process asynchronously with multi-agent + RAG pipeline
+    const processAssignment = async () => {
       try {
         console.log(`[Agent Orchestrator] Starting multi-agent pipeline for assignment ${assignmentId}...`);
         
+        // 1. RAG Ingestion if a curriculum document was uploaded
+        if (fileBuffer && fileOriginalName) {
+          try {
+            wsManager.sendProgress(assignmentId, 10, 'generating', `[Syllabus Analyst Agent] Ingesting "${fileOriginalName}" into ChromaDB...`);
+            await ingestDocument(assignmentId, fileBuffer, fileOriginalName, (msg) => {
+              wsManager.sendProgress(assignmentId, 15, 'generating', `[Syllabus Analyst Agent] ${msg}`);
+            });
+          } catch (ragError) {
+            console.error(`[RAG] Failed to index document into ChromaDB:`, ragError);
+            wsManager.sendProgress(assignmentId, 15, 'generating', `[Syllabus Analyst Agent] Direct parsing fallback active...`);
+          }
+        }
+
+        // 2. Generate assignment with Chroma context retrieval
         const generatedPaper = await generateAssignmentPaper({
-          ...data,
+          assignmentId,
+          title,
+          className: savedAssignment.className,
+          subject: savedAssignment.subject,
+          schoolName,
+          questionTypes,
+          additionalInfo,
+          language: language || 'English',
           onProgress: async (status, percentage) => {
             await Assignment.findByIdAndUpdate(assignmentId, { progress: percentage });
             wsManager.sendProgress(assignmentId, percentage, 'generating', status);
@@ -111,19 +161,12 @@ router.post('/', async (req: Request, res: Response) => {
       }
     };
 
-    processAssignment(savedAssignment._id.toString(), {
-      title,
-      className: savedAssignment.className,
-      subject: savedAssignment.subject,
-      questionTypes,
-      additionalInfo,
-      language: language || 'English',
-    });
+    processAssignment();
 
     res.status(201).json({
-      jobId: savedAssignment._id.toString(),
-      assignmentId: savedAssignment._id.toString(),
-      _id: savedAssignment._id.toString(),
+      jobId: assignmentId,
+      assignmentId: assignmentId,
+      _id: assignmentId,
     });
   } catch (error: any) {
     console.error('Error creating assignment:', error);
@@ -131,14 +174,19 @@ router.post('/', async (req: Request, res: Response) => {
   }
 });
 
-// DELETE assignment
+// DELETE assignment & clean up ChromaDB vector collection
 router.delete('/:id', async (req: Request, res: Response) => {
   try {
-    const assignment = await Assignment.findByIdAndDelete(req.params.id);
+    const id = Array.isArray(req.params.id) ? req.params.id[0] : req.params.id;
+    const assignment = await Assignment.findByIdAndDelete(id);
     if (!assignment) {
       return res.status(404).json({ message: 'Assignment not found' });
     }
-    res.json({ message: 'Assignment deleted successfully', id: req.params.id });
+
+    // Clean up corresponding Chroma collection
+    await deleteCollection(id);
+
+    res.json({ message: 'Assignment deleted successfully', id });
   } catch (error: any) {
     console.error('Error deleting assignment:', error);
     res.status(500).json({ message: 'Internal Server Error', error: error.message });

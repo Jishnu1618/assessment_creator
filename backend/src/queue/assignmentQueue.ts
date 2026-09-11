@@ -24,6 +24,7 @@ export const startAssignmentWorker = () => {
       try {
         console.log(`[Agent Orchestrator] Starting multi-agent queue worker pipeline for assignment ${assignmentId}...`);
         const generatedPaper = await generateAssignmentPaper({
+          assignmentId,
           title,
           className,
           subject,

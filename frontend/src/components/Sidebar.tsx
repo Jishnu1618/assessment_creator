@@ -17,7 +17,8 @@ import {
   Check,
   LayoutGrid,
   Book,
-  PieChart
+  PieChart,
+  Plus
 } from 'lucide-react';
 import { useRouter } from 'next/navigation';
 
@@ -28,69 +29,93 @@ const MyGroupsIcon = (props: any) => (
 );
 
 const SparklesIcon = (props: any) => (
-  <svg width="19" height="18" viewBox="0 0 19 18" fill="none" xmlns="http://www.w3.org/2000/svg" {...props}>
-    <path fillRule="evenodd" clipRule="evenodd" d="M4.63783 8.63783L6.18377 4H7.13246L8.6784 8.63783L13.3162 10.1838V11.1325L8.6784 12.6784L7.13246 17.3162H6.18377L4.63783 12.6784L0 11.1325V10.1838L4.63783 8.63783Z" fill="currentColor"/>
-    <path fillRule="evenodd" clipRule="evenodd" d="M13.3878 2.38783L14.1838 0H15.1325L15.9284 2.38783L18.3162 3.18377V4.13246L15.9284 4.9284L15.1325 7.31623H14.1838L13.3878 4.9284L11 4.13246V3.18377L13.3878 2.38783Z" fill="currentColor"/>
+  <svg width="18" height="18" viewBox="0 0 18 18" fill="none" xmlns="http://www.w3.org/2000/svg" {...props}>
+    <path d="M9 0L10.909 6.091L17 8L10.909 9.909L9 16L7.091 9.909L1 8L7.091 6.091L9 0Z" fill="currentColor"/>
   </svg>
 );
 
 // School Selector Modal
 function SchoolModal({ onClose }: { onClose: () => void }) {
   const { currentSchool, availableSchools, switchSchool, signOutFromSchool } = useAuthStore();
+  const router = useRouter();
 
   const handleSwitch = (schoolId: string) => {
     switchSchool(schoolId);
     onClose();
   };
 
+  const handleManageSchools = () => {
+    onClose();
+    router.push('/settings?tab=school');
+  };
+
   return (
-    <div className="fixed inset-0 z-[100] flex items-end sm:items-center justify-center">
+    <div className="fixed inset-0 z-[100] flex items-end sm:items-center justify-center p-4">
       {/* Backdrop */}
       <div className="absolute inset-0 bg-black/40 backdrop-blur-sm" onClick={onClose} />
       
       {/* Modal panel */}
-      <div className="relative bg-white rounded-2xl shadow-2xl w-full max-w-sm mx-4 p-5 animate-scale-up z-10">
+      <div className="relative bg-white/95 dark:bg-zinc-900/95 backdrop-blur-2xl rounded-3xl border border-white/60 dark:border-zinc-800 shadow-2xl w-full max-w-sm p-5 animate-scale-up z-10">
         <div className="flex items-center justify-between mb-4">
-          <h2 className="text-[16px] font-bold font-display text-primary">Select School</h2>
-          <button onClick={onClose} className="p-1.5 rounded-lg hover:bg-[#F0F0F0] transition-colors cursor-pointer">
-            <X className="w-4 h-4 text-muted" />
+          <h2 className="text-[16px] font-bold font-display text-primary dark:text-white">Select School Workspace</h2>
+          <button onClick={onClose} className="p-1.5 rounded-lg hover:bg-white/60 dark:hover:bg-zinc-800 transition-colors cursor-pointer text-muted">
+            <X className="w-4 h-4" />
           </button>
         </div>
 
-        <div className="space-y-2 mb-4">
-          {availableSchools.map((school) => (
-            <button
-              key={school.id}
-              onClick={() => handleSwitch(school.id)}
-              className={`w-full flex items-center gap-3 p-3 rounded-xl border transition-all cursor-pointer text-left ${
-                currentSchool?.id === school.id
-                  ? 'border-orange-300 bg-orange-50'
-                  : 'border-[#F0F0F0] hover:border-[#E0E0E0] hover:bg-[#F8F8F8]'
-              }`}
-            >
-              <div className="w-10 h-10 rounded-xl overflow-hidden bg-[#F5F5F5] shrink-0 flex items-center justify-center">
-                <img src={school.logo} alt={school.name} className="w-full h-full object-contain" />
-              </div>
-              <div className="flex-1 min-w-0">
-                <p className="text-[14px] font-bold font-display text-primary truncate">{school.name}</p>
-                <p className="text-[12px] font-normal font-display text-muted truncate">{school.city}</p>
-              </div>
-              {currentSchool?.id === school.id && (
-                <Check className="w-4 h-4 text-orange-500 shrink-0" />
-              )}
-            </button>
-          ))}
+        <div className="space-y-2 mb-4 max-h-[260px] overflow-y-auto pr-0.5">
+          {availableSchools.map((school) => {
+            const id = school.id || school._id || '';
+            const isActive = currentSchool?.id === id || currentSchool?._id === id;
+            return (
+              <button
+                key={id}
+                onClick={() => handleSwitch(id)}
+                className={`w-full flex items-center gap-3 p-3 rounded-2xl border transition-all cursor-pointer text-left ${
+                  isActive
+                    ? 'border-orange-400 dark:border-orange-500/60 bg-orange-50 dark:bg-orange-950/20 shadow-xs'
+                    : 'border-white/50 dark:border-zinc-800 bg-white/40 dark:bg-zinc-900/40 hover:border-white/80 hover:bg-white/60'
+                }`}
+              >
+                <div className="w-10 h-10 rounded-xl overflow-hidden bg-white dark:bg-zinc-800 border border-slate-200 dark:border-zinc-700 shrink-0 flex items-center justify-center p-1">
+                  <img src={school.logo} alt={school.name} className="w-full h-full object-contain" />
+                </div>
+                <div className="flex-1 min-w-0">
+                  <div className="flex items-center gap-1.5">
+                    <p className="text-[14px] font-bold font-display text-primary dark:text-white truncate">{school.name}</p>
+                    {school.board && (
+                      <span className="text-[9px] font-bold uppercase px-1.5 py-0.2 rounded bg-orange-100 dark:bg-orange-950/40 text-orange-700 dark:text-orange-300">
+                        {school.board}
+                      </span>
+                    )}
+                  </div>
+                  <p className="text-[12px] font-normal font-display text-muted dark:text-[#A0A0A0] truncate">{school.city}</p>
+                </div>
+                {isActive && (
+                  <Check className="w-4 h-4 text-orange-500 shrink-0" />
+                )}
+              </button>
+            );
+          })}
         </div>
 
-        <div className="border-t border-[#F0F0F0] pt-3">
+        <div className="border-t border-white/40 dark:border-zinc-800 pt-3 space-y-2">
+          <button
+            onClick={handleManageSchools}
+            className="w-full flex items-center justify-center gap-2 py-2 px-3 rounded-xl border border-orange-200 dark:border-orange-900/30 text-orange-600 dark:text-orange-400 bg-orange-50/50 dark:bg-orange-950/20 hover:bg-orange-100/50 transition-all cursor-pointer text-[13px] font-semibold font-display"
+          >
+            <Plus className="w-3.5 h-3.5" />
+            <span>Add or Manage Schools</span>
+          </button>
+          
           <button
             onClick={() => {
               signOutFromSchool();
               onClose();
             }}
-            className="w-full flex items-center gap-2.5 px-3 py-2.5 rounded-xl text-danger hover:bg-red-50 transition-all cursor-pointer text-[14px] font-semibold font-display"
+            className="w-full flex items-center justify-center gap-2 py-1.5 rounded-xl text-danger hover:bg-red-50 dark:hover:bg-red-950/10 transition-all cursor-pointer text-[13px] font-semibold font-display"
           >
-            <LogOut className="w-4 h-4" />
+            <LogOut className="w-3.5 h-3.5" />
             <span>Sign out from school</span>
           </button>
         </div>
