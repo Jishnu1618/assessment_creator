@@ -1,10 +1,13 @@
 'use client';
 
-import React, { useState } from 'react';
-import { Library, Search, BookOpen, FileText, Video, Link2, Upload, MoreVertical, Plus, X } from 'lucide-react';
+import React, { useState, useEffect } from 'react';
+import { motion, AnimatePresence } from 'motion/react';
+import { Library, Search, BookOpen, FileText, Video, Link2, Plus, X } from 'lucide-react';
 import { useStore, LibraryItem } from '@/store/useStore';
-
-
+import { toast } from 'sonner';
+import { AppDialog } from '@/components/ui/AppDialog';
+import { AppSelect } from '@/components/ui/AppSelect';
+import { cn, formatSmartDate, pluralize } from '@/lib/format';
 
 const typeIcons: Record<LibraryItem['type'], React.ElementType> = {
   document: FileText,
@@ -27,6 +30,17 @@ const typeLabels: Record<LibraryItem['type'], string> = {
   assignment: 'Assignment',
 };
 
+const TYPE_OPTIONS = [
+  { value: 'document', label: 'Document' },
+  { value: 'video', label: 'Video' },
+  { value: 'link', label: 'Link' },
+  { value: 'assignment', label: 'Assignment' },
+];
+
+const SUBJECT_OPTIONS = ['Science', 'Mathematics', 'Physics', 'Chemistry', 'Biology', 'English'].map(
+  (s) => ({ value: s, label: s })
+);
+
 export default function LibraryPage() {
   const { libraryItems: items, fetchLibraryItems, addLibraryItem, deleteLibraryItem } = useStore();
   const [search, setSearch] = useState('');
@@ -35,176 +49,236 @@ export default function LibraryPage() {
   const [newTitle, setNewTitle] = useState('');
   const [newSubject, setNewSubject] = useState('Science');
   const [newType, setNewType] = useState<LibraryItem['type']>('document');
+  const [submitting, setSubmitting] = useState(false);
 
-  const filtered = items.filter(item => {
-    const matchSearch = item.title.toLowerCase().includes(search.toLowerCase()) ||
+  useEffect(() => {
+    fetchLibraryItems();
+  }, [fetchLibraryItems]);
+
+  const filtered = items.filter((item) => {
+    const matchSearch =
+      item.title.toLowerCase().includes(search.toLowerCase()) ||
       item.subject.toLowerCase().includes(search.toLowerCase());
     const matchType = activeType === 'all' || item.type === activeType;
     return matchSearch && matchType;
   });
 
-  React.useEffect(() => {
-    fetchLibraryItems();
-  }, [fetchLibraryItems]);
-
   const handleAdd = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!newTitle.trim()) return;
-    await addLibraryItem({
-      title: newTitle.trim(),
-      type: newType,
-      subject: newSubject,
-    });
-    setNewTitle('');
-    setShowUpload(false);
+    setSubmitting(true);
+    try {
+      await addLibraryItem({
+        title: newTitle.trim(),
+        type: newType,
+        subject: newSubject,
+      });
+      toast.success(`Added "${newTitle.trim()}" to library`);
+      setNewTitle('');
+      setShowUpload(false);
+    } finally {
+      setSubmitting(false);
+    }
   };
 
-  const handleDelete = async (id: string) => {
-    await deleteLibraryItem(id);
+  const handleDelete = async (item: LibraryItem) => {
+    await deleteLibraryItem(item.id);
+    toast.success(`Removed "${item.title}"`);
   };
 
   return (
     <>
-      {showUpload && (
-        <div className="fixed inset-0 z-[100] flex items-center justify-center">
-          <div className="absolute inset-0 bg-black/40 backdrop-blur-sm" onClick={() => setShowUpload(false)} />
-          <div className="relative bg-white/80 dark:bg-zinc-950/80 backdrop-blur-xl rounded-2xl border border-white/60 dark:border-zinc-800/40 shadow-2xl w-full max-w-sm mx-4 p-6 animate-scale-up z-10">
-            <div className="flex items-center justify-between mb-5">
-              <h2 className="text-[16px] font-bold font-display text-primary">Add to Library</h2>
-              <button onClick={() => setShowUpload(false)} className="p-1.5 rounded-lg hover:bg-[#F0F0F0] cursor-pointer">
-                <X className="w-4 h-4 text-muted" />
-              </button>
-            </div>
-            <form onSubmit={handleAdd} className="space-y-4">
-              <div>
-                <label className="text-[12px] font-semibold text-muted font-display uppercase tracking-wide">Title *</label>
-                <input
-                  type="text"
-                  value={newTitle}
-                  onChange={e => setNewTitle(e.target.value)}
-                  placeholder="Resource title..."
-                  className="mt-1.5 w-full px-3.5 py-3 rounded-xl border border-[#E5E5E5] text-[14px] font-display outline-none focus:border-orange-400 transition-all"
-                  required
-                />
-              </div>
-              <div>
-                <label className="text-[12px] font-semibold text-muted font-display uppercase tracking-wide">Type</label>
-                <select
-                  value={newType}
-                  onChange={e => setNewType(e.target.value as LibraryItem['type'])}
-                  className="mt-1.5 w-full px-3.5 py-3 rounded-xl border border-[#E5E5E5] text-[14px] font-display bg-white outline-none focus:border-orange-400 cursor-pointer"
-                >
-                  <option value="document">Document</option>
-                  <option value="video">Video</option>
-                  <option value="link">Link</option>
-                  <option value="assignment">Assignment</option>
-                </select>
-              </div>
-              <div>
-                <label className="text-[12px] font-semibold text-muted font-display uppercase tracking-wide">Subject</label>
-                <select
-                  value={newSubject}
-                  onChange={e => setNewSubject(e.target.value)}
-                  className="mt-1.5 w-full px-3.5 py-3 rounded-xl border border-[#E5E5E5] text-[14px] font-display bg-white outline-none focus:border-orange-400 cursor-pointer"
-                >
-                  {['Science', 'Mathematics', 'Physics', 'Chemistry', 'Biology', 'English'].map(s => (
-                    <option key={s}>{s}</option>
-                  ))}
-                </select>
-              </div>
-              <button
-                type="submit"
-                className="w-full py-3 rounded-xl text-white font-semibold font-display text-[14px] cursor-pointer"
-                style={{ background: 'linear-gradient(180deg, #FF7950 0%, #C0350A 100%)' }}
-              >
-                Add to Library
-              </button>
-            </form>
-          </div>
-        </div>
-      )}
-
-      <div className="max-w-4xl mx-auto animate-fade-in">
-        <div className="flex items-center justify-between mb-6">
+      <AppDialog
+        open={showUpload}
+        onOpenChange={setShowUpload}
+        title="Add to Library"
+        description="Save a teaching resource for quick reference."
+        maxWidthClassName="max-w-sm"
+      >
+        <form onSubmit={handleAdd} className="space-y-4">
           <div>
-            <h1 className="text-[24px] font-extrabold font-display text-primary">My Library</h1>
-            <p className="text-[14px] text-muted font-display mt-1">{items.length} resources saved • Your teaching materials collection.</p>
+            <label className="text-[11.5px] font-bold text-[var(--color-muted)] uppercase tracking-wider">
+              Title *
+            </label>
+            <input
+              type="text"
+              value={newTitle}
+              onChange={(e) => setNewTitle(e.target.value)}
+              placeholder="Resource title..."
+              className="mt-1.5 w-full px-3.5 py-2.5 rounded-xl border border-[var(--border-subtle)] bg-[var(--background)] text-[14px] text-[var(--color-primary)] outline-none focus:border-[var(--accent)] focus:ring-2 focus:ring-[var(--accent)]/15"
+              required
+            />
+          </div>
+
+          <div>
+            <label className="text-[11.5px] font-bold text-[var(--color-muted)] uppercase tracking-wider block mb-1.5">
+              Type
+            </label>
+            <AppSelect
+              value={newType}
+              onValueChange={(v) => setNewType(v as LibraryItem['type'])}
+              options={TYPE_OPTIONS}
+              ariaLabel="Select resource type"
+            />
+          </div>
+
+          <div>
+            <label className="text-[11.5px] font-bold text-[var(--color-muted)] uppercase tracking-wider block mb-1.5">
+              Subject
+            </label>
+            <AppSelect
+              value={newSubject}
+              onValueChange={setNewSubject}
+              options={SUBJECT_OPTIONS}
+              ariaLabel="Select subject"
+            />
+          </div>
+
+          <button
+            type="submit"
+            disabled={submitting || !newTitle.trim()}
+            className="btn-press w-full py-2.5 rounded-xl text-white font-semibold font-display text-[14px] cursor-pointer disabled:opacity-50"
+            style={{ background: 'linear-gradient(180deg, #FF7950 0%, #C0350A 100%)' }}
+          >
+            {submitting ? 'Saving...' : 'Add to Library'}
+          </button>
+        </form>
+      </AppDialog>
+
+      <div className="max-w-4xl mx-auto pb-16">
+        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 mb-6">
+          <div>
+            <h1 className="heading-display text-[24px] font-extrabold text-[var(--color-primary)]">
+              My Library
+            </h1>
+            <p className="text-[14px] text-[var(--color-muted)] mt-1 tabular-nums">
+              {pluralize(items.length, 'resource')} saved · Your teaching materials collection.
+            </p>
           </div>
           <button
             onClick={() => setShowUpload(true)}
-            className="flex items-center gap-2 px-4 py-2.5 rounded-xl text-white font-semibold font-display text-[14px] cursor-pointer transition-all active:scale-95"
+            className="btn-press inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl text-white font-semibold font-display text-[14px] cursor-pointer shadow-sm w-fit"
             style={{ background: 'linear-gradient(180deg, #FF7950 0%, #C0350A 100%)' }}
           >
             <Plus className="w-4 h-4" />
-            Add Resource
+            <span>Add Resource</span>
           </button>
         </div>
 
         {/* Filters + Search */}
-        <div className="flex items-center gap-3 mb-5 flex-wrap">
-          <div className="bg-white/40 dark:bg-zinc-900/40 border border-white/60 dark:border-zinc-800/40 rounded-full h-10 px-4 flex items-center gap-2 shadow-xs backdrop-blur-md">
-            <Search className="w-3.5 h-3.5 text-[#A9A9A9] shrink-0" />
+        <div className="flex flex-col sm:flex-row sm:items-center gap-3 mb-5">
+          <div className="relative sm:w-56">
+            <Search className="w-3.5 h-3.5 text-[var(--color-placeholder)] absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none" />
             <input
               type="text"
               placeholder="Search library..."
               value={search}
-              onChange={e => setSearch(e.target.value)}
-              className="bg-transparent text-[14px] font-display text-primary placeholder-[#A9A9A9] outline-none w-40"
+              onChange={(e) => setSearch(e.target.value)}
+              className="w-full h-10 pl-9 pr-8 rounded-full border border-[var(--border-subtle)] bg-[var(--surface-card)] text-[13.5px] text-[var(--color-primary)] placeholder:text-[var(--color-placeholder)] outline-none focus:border-[var(--accent)]"
             />
+            {search && (
+              <button
+                onClick={() => setSearch('')}
+                aria-label="Clear search"
+                className="btn-press absolute right-2.5 top-1/2 -translate-y-1/2 p-1 text-[var(--color-muted)] hover:text-[var(--color-primary)] cursor-pointer"
+              >
+                <X className="w-3.5 h-3.5" />
+              </button>
+            )}
           </div>
-          {(['all', 'document', 'video', 'link', 'assignment'] as const).map(type => (
-            <button
-              key={type}
-              onClick={() => setActiveType(type)}
-              className={`px-3 py-1.5 rounded-full text-[13px] font-semibold font-display transition-all cursor-pointer ${
-                activeType === type
-                  ? 'bg-primary text-white'
-                  : 'bg-white/40 dark:bg-zinc-900/40 border border-white/60 dark:border-zinc-800/40 text-muted dark:text-[#A0A0A0] hover:border-white/80 dark:hover:border-zinc-700/50 hover:bg-white/60 dark:hover:bg-zinc-900/50 backdrop-blur-md'
-              }`}
-            >
-              {type === 'all' ? 'All' : typeLabels[type] + 's'}
-            </button>
-          ))}
+
+          <div
+            role="tablist"
+            aria-label="Filter library resources"
+            className="inline-flex items-center gap-1 p-1 rounded-full bg-[var(--color-surface)] border border-[var(--border-subtle)] overflow-x-auto max-w-full"
+          >
+            {(['all', 'document', 'video', 'link', 'assignment'] as const).map((type) => {
+              const active = activeType === type;
+              return (
+                <button
+                  key={type}
+                  role="tab"
+                  aria-selected={active}
+                  onClick={() => setActiveType(type)}
+                  className={cn(
+                    'btn-press relative px-3 py-1 rounded-full text-[12.5px] font-semibold cursor-pointer whitespace-nowrap',
+                    active
+                      ? 'text-[var(--color-primary)]'
+                      : 'text-[var(--color-muted)] hover:text-[var(--color-primary)]'
+                  )}
+                >
+                  {active && (
+                    <motion.span
+                      layoutId="library-filter-pill"
+                      transition={{ type: 'spring', duration: 0.25, bounce: 0 }}
+                      className="absolute inset-0 rounded-full bg-[var(--surface-card)] shadow-[var(--shadow-xs)] border border-[var(--border-subtle)]"
+                    />
+                  )}
+                  <span className="relative z-10">{type === 'all' ? 'All' : `${typeLabels[type]}s`}</span>
+                </button>
+              );
+            })}
+          </div>
         </div>
 
         {/* List */}
-        <div className="space-y-2">
-          {filtered.map(item => {
-            const Icon = typeIcons[item.type];
-            const color = typeColors[item.type];
-            return (
-              <div
-                key={item.id}
-                className="bg-white/40 dark:bg-zinc-900/40 border border-white/60 dark:border-zinc-800/40 px-4 py-3.5 flex items-center gap-4 hover:bg-white/60 dark:hover:bg-zinc-800/50 hover:border-white/80 dark:hover:border-zinc-700/50 hover:shadow-md transition-all group"
-              >
-                <div className="w-9 h-9 rounded-lg flex items-center justify-center shrink-0" style={{ background: color + '18' }}>
-                  <Icon className="w-4 h-4" style={{ color }} />
-                </div>
-                <div className="flex-1 min-w-0">
-                  <p className="text-[14px] font-semibold font-display text-primary truncate">{item.title}</p>
-                  <p className="text-[12px] text-muted font-display mt-0.5">
-                    {item.subject} · {item.createdAt ? new Date(item.createdAt).toLocaleDateString('en-IN', { day: '2-digit', month: 'short', year: 'numeric' }) : ''}{item.size ? ` · ${item.size}` : ''}
-                  </p>
-                </div>
-                <span className="text-[12px] font-semibold px-2 py-0.5 rounded-lg font-display shrink-0" style={{ background: color + '18', color }}>
-                  {typeLabels[item.type]}
-                </span>
-                <button
-                  onClick={() => handleDelete(item.id)}
-                  className="p-1.5 rounded-lg text-[#A9A9A9] hover:text-danger hover:bg-red-50 transition-colors cursor-pointer opacity-0 group-hover:opacity-100"
+        <div className="space-y-2.5">
+          <AnimatePresence mode="popLayout" initial={false}>
+            {filtered.map((item) => {
+              const Icon = typeIcons[item.type] || FileText;
+              const color = typeColors[item.type] || '#FF7950';
+              return (
+                <motion.div
+                  key={item.id}
+                  layout
+                  initial={{ opacity: 0, scale: 0.98 }}
+                  animate={{ opacity: 1, scale: 1 }}
+                  exit={{ opacity: 0, scale: 0.96 }}
+                  transition={{ duration: 0.18, ease: [0.23, 1, 0.32, 1] }}
+                  className="bg-[var(--surface-card)] border border-[var(--border-subtle)] rounded-2xl px-4 py-3.5 flex items-center gap-4 shadow-[var(--shadow-xs)] hover:border-[var(--border-strong)] transition-colors duration-150 group"
                 >
-                  <X className="w-4 h-4" />
-                </button>
-              </div>
-            );
-          })}
+                  <div
+                    className="w-10 h-10 rounded-xl flex items-center justify-center shrink-0"
+                    style={{ background: `${color}1A` }}
+                  >
+                    <Icon className="w-4.5 h-4.5" style={{ color }} />
+                  </div>
+                  <div className="flex-1 min-w-0">
+                    <p className="text-[14.5px] font-semibold font-display text-[var(--color-primary)] truncate">
+                      {item.title}
+                    </p>
+                    <p className="text-[12.5px] text-[var(--color-muted)] mt-0.5 truncate">
+                      {item.subject}
+                      {item.createdAt ? ` · ${formatSmartDate(item.createdAt)}` : ''}
+                      {item.size ? ` · ${item.size}` : ''}
+                    </p>
+                  </div>
+                  <span
+                    className="text-[11.5px] font-semibold px-2.5 py-1 rounded-lg shrink-0 hidden sm:inline-block"
+                    style={{ background: `${color}18`, color }}
+                  >
+                    {typeLabels[item.type]}
+                  </span>
+                  <button
+                    onClick={() => handleDelete(item)}
+                    aria-label={`Remove ${item.title}`}
+                    className="btn-press p-2 rounded-xl text-[var(--color-muted)] hover:text-[var(--color-danger)] hover:bg-red-500/10 cursor-pointer shrink-0"
+                  >
+                    <X className="w-4 h-4" />
+                  </button>
+                </motion.div>
+              );
+            })}
+          </AnimatePresence>
         </div>
 
         {filtered.length === 0 && (
-          <div className="text-center py-16 text-muted">
-            <Library className="w-10 h-10 mx-auto mb-3 text-[#D0D0D0]" />
-            <p className="text-[15px] font-semibold font-display">No items found</p>
-            <p className="text-[13px] mt-1">Try a different search or add a new resource.</p>
+          <div className="text-center py-16 rounded-3xl border border-dashed border-[var(--border-subtle)] bg-[var(--surface-card)]/50">
+            <Library className="w-10 h-10 mx-auto mb-3 text-[var(--color-placeholder)] stroke-[1.5]" />
+            <p className="text-[15px] font-semibold text-[var(--color-primary)]">No items found</p>
+            <p className="text-[13px] text-[var(--color-muted)] mt-1">
+              Try a different search or add a new resource.
+            </p>
           </div>
         )}
       </div>

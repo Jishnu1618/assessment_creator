@@ -1,4 +1,5 @@
 import { create } from 'zustand';
+import { toast } from 'sonner';
 import { useAuthStore } from './useAuthStore';
 
 export interface QuestionTypeRow {
@@ -501,9 +502,9 @@ export const useStore = create<EduStore>((set, get) => ({
     try {
       const response = await fetch(`${API_BASE_URL}/api/assignments`);
       if (response.ok) {
-        const data = await response.json();
+        const data = (await response.json()) as Array<Assignment & { _id?: string }>;
         // Map backend _id to frontend id
-        const mapped = data.map((item: any) => ({
+        const mapped = data.map((item) => ({
           ...item,
           id: item._id || item.id,
         }));
@@ -544,8 +545,8 @@ export const useStore = create<EduStore>((set, get) => ({
     try {
       const response = await fetch(`${API_BASE_URL}/api/groups`);
       if (response.ok) {
-        const data = await response.json();
-        set({ groups: data.map((g: any) => ({ ...g, id: g._id })) });
+        const data = (await response.json()) as Array<Group & { _id?: string }>;
+        set({ groups: data.map((g) => ({ ...g, id: g._id || g.id })) });
       }
     } catch (error) {
       console.warn('Failed to fetch groups', error);
@@ -585,8 +586,8 @@ export const useStore = create<EduStore>((set, get) => ({
     try {
       const response = await fetch(`${API_BASE_URL}/api/library`);
       if (response.ok) {
-        const data = await response.json();
-        set({ libraryItems: data.map((i: any) => ({ ...i, id: i._id })) });
+        const data = (await response.json()) as Array<LibraryItem & { _id?: string }>;
+        set({ libraryItems: data.map((i) => ({ ...i, id: i._id || i.id })) });
       }
     } catch (error) {
       console.warn('Failed to fetch library items', error);
@@ -700,7 +701,7 @@ export const useStore = create<EduStore>((set, get) => ({
         const today = new Date();
         today.setHours(0, 0, 0, 0);
         if (selectedDate < today) {
-          alert("Due Date Blocker: You cannot proceed with a past date. Please select today's date or a future date.");
+          toast.error('Please select today or a future due date.');
           set({ generationStatus: null, generationProgress: 0 });
           return;
         }
@@ -709,7 +710,7 @@ export const useStore = create<EduStore>((set, get) => ({
     
     // Derive subject/class from uploaded filename — backend will override with actual file content
     let subject = 'Biology';
-    let className = 'Class: 9th';
+    const className = 'Class: 9th';
     
     if (state.uploadedFileName) {
       const base = state.uploadedFileName.split('.')[0].replace(/[-_]/g, ' ');
@@ -816,7 +817,7 @@ export const useStore = create<EduStore>((set, get) => ({
 
           set({
             generationProgress: data.progress,
-            generationStatus: activeStatus as any,
+            generationStatus: activeStatus as Assignment['status'],
             generationStatusText: activeStatusText,
           });
           
@@ -841,7 +842,7 @@ export const useStore = create<EduStore>((set, get) => ({
               generationStatusText: 'Generation failed due to error.',
             });
             wsConnection?.close();
-            alert("AI Generation failed: The server encountered an error while generating the questions. Please verify your Gemini API key and try again.");
+            toast.error('AI generation failed. Verify your Gemini API key and try again.');
           }
         }
         
@@ -876,7 +877,7 @@ export const useStore = create<EduStore>((set, get) => ({
         generationStatus: 'failed', 
         generationProgress: 100 
       });
-      alert("AI Generation failed: Unable to connect to the backend server. Please make sure the Express backend server is running and healthy.");
+      toast.error('Unable to reach the backend server. Ensure Express is running.');
     }
   },
 

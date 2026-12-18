@@ -27,6 +27,7 @@ export interface School {
 }
 
 export type Theme = 'light' | 'dark' | 'system';
+export type FontScale = 'compact' | 'default' | 'comfortable';
 
 export const AVATAR_PRESETS = [
   { id: 'monkey', label: 'Primary Avatar', src: '/avatar-monkey-large.jpg' },
@@ -65,9 +66,13 @@ interface AuthStore {
   updateSchool: (schoolId: string, updates: Partial<School>) => Promise<School>;
   deleteSchool: (schoolId: string) => Promise<void>;
 
-  // Theme
+  // Theme & Display
   theme: Theme;
   setTheme: (theme: Theme) => void;
+  fontScale: FontScale;
+  setFontScale: (scale: FontScale) => void;
+  interfaceLanguage: string;
+  setInterfaceLanguage: (lang: string) => void;
 
   // Notifications
   notificationCount: number;
@@ -370,7 +375,7 @@ export const useAuthStore = create<AuthStore>()(
         });
       },
 
-      // Theme
+      // Theme & Display
       theme: 'light',
       setTheme: (theme) => {
         set({ theme });
@@ -387,6 +392,10 @@ export const useAuthStore = create<AuthStore>()(
           }
         }
       },
+      fontScale: 'default',
+      setFontScale: (fontScale) => set({ fontScale }),
+      interfaceLanguage: 'English (India)',
+      setInterfaceLanguage: (interfaceLanguage) => set({ interfaceLanguage }),
 
       // Notifications
       notificationCount: mockNotifications.filter((n) => !n.read).length,
@@ -406,6 +415,8 @@ export const useAuthStore = create<AuthStore>()(
         currentSchool: state.currentSchool,
         availableSchools: state.availableSchools,
         theme: state.theme,
+        fontScale: state.fontScale,
+        interfaceLanguage: state.interfaceLanguage,
       }),
     }
   )

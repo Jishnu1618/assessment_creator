@@ -25,16 +25,16 @@ While the assignment required a standard implementation of the Figma designs and
 
 ## 📸 Interactive Visual Interface
 
-### 🏠 1. Dashboard Overview (Harmonious Light Theme)
-A clean, streamlined home base featuring real-time group counters, active syllabus documents, and dynamic assignment status indicators.
+### 🏠 1. EduAi Dashboard Overview
+A clean, streamlined teacher home base featuring animated metric counters, status filter pills, real-time group and library badges, and dynamic assignment indicators.
 ![Dashboard Overview](./screenshots/home.png)
 
-### 📋 2. Professional Stepper Form & Datepicker Blockers
-Advanced controls to specify marks distribution, upload local PDF/image syllabuses, select custom languages (English, Bengali, Hindi), and lock selection of past dates.
+### 📋 2. Assignment Stepper & Live Blueprint
+Interactive controls to configure question types and marks with live blueprint totals, upload PDF/image syllabuses, choose generation languages (English, Bengali, Hindi, or custom), and guard past due dates.
 ![Assignment Stepper Details](./screenshots/create.png)
 
-### 📄 3. Print-Ready Question Paper & Glowing Badges
-Fully customizable printable assignment papers featuring glowing, breathing difficulty badges, complete teacher grading keys, and instant single-click printing.
+### 📄 3. Print-Ready Question Paper & Answer Key
+Customizable printable assessment papers featuring a segmented view toggle (`Complete Paper`, `Questions Only`, `Answer Key`), difficulty tags, one-click text copy, PDF export, and instant printing.
 ![Printable Question Paper](./screenshots/output.png)
 
 ---
