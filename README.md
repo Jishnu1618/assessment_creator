@@ -68,15 +68,12 @@ Customizable printable assessment papers featuring a segmented view toggle (`Com
 
 ## 📐 System Architecture & Data Flow
 
-```mermaid
-graph TD
-    Client[Next.js Client Store] -->|1. REST POST Request| API[Express API Router]
-    API -->|2. Async Task Triggered| LLM[Gemini 2.5 Flash]
-    LLM -->|3. Resilient JSON Output| Parse[JSON Validation & Parse]
-    Parse -->|4. Save Assignment Record| DB[MongoDB Atlas Cloud]
-    API -->|5. Real-Time WS Progress stream| Client
-    Client -->|6. Render Renderable Paper| Output[Output View Component]
-```
+![System Architecture & Data Flow](./screenshots/architecture.png)
+
+1. **Client Submission**: Next.js 16 + Zustand sends `POST /api/assignments` (JSON or multipart syllabus PDF/image) to the Express API.
+2. **Queue / Inline Bypass**: BullMQ enqueues the job in Redis when available, or seamlessly runs inline async tasks when Redis is offline.
+3. **RAG + LLM Generation**: ChromaDB retrieves relevant syllabus chunks (if attached) and Gemini 2.5 Flash generates structured questions & answer keys with multi-model retry.
+4. **Persistence & Streaming**: Completed papers are saved to MongoDB while `wsManager` streams live WebSocket progress ticks (`10%` → `100%`) back to the client for instant rendering and PDF export.
 
 ### 🛰️ Live WebSocket Progress Ticks
 The server keeps the client informed of the heavy generation steps via secure, real-time WebSockets (`ws://` / `wss://`):
