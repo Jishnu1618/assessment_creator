@@ -67,10 +67,12 @@ function CreateGroupDialog({
     >
       <form onSubmit={handleCreate} className="space-y-4">
         <div>
-          <label className="text-[11.5px] font-bold text-[var(--color-muted)] uppercase tracking-wider">
+          <label htmlFor="group-name" className="text-[11.5px] font-bold text-[var(--color-muted)] uppercase tracking-wider">
             Group Name *
           </label>
           <input
+            id="group-name"
+            name="groupName"
             type="text"
             value={name}
             onChange={(e) => setName(e.target.value)}
@@ -93,10 +95,12 @@ function CreateGroupDialog({
         </div>
 
         <div>
-          <label className="text-[11.5px] font-bold text-[var(--color-muted)] uppercase tracking-wider">
+          <label htmlFor="group-students" className="text-[11.5px] font-bold text-[var(--color-muted)] uppercase tracking-wider">
             Number of Students
           </label>
           <input
+            id="group-students"
+            name="students"
             type="number"
             inputMode="numeric"
             value={students}
@@ -168,6 +172,9 @@ export default function GroupsPage() {
         <div className="relative max-w-sm mb-5">
           <Search className="w-4 h-4 text-[var(--color-placeholder)] absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none" />
           <input
+            id="groups-search"
+            name="groupsSearch"
+            aria-label="Search groups"
             type="text"
             placeholder="Search groups..."
             value={search}

@@ -199,7 +199,7 @@ function ProfileForm({
   const [role, setRole] = useState(user?.role ?? 'Senior Teacher');
   const [department, setDepartment] = useState(user?.department ?? 'Science & Mathematics');
   const [bio, setBio] = useState(user?.bio ?? '');
-  const [avatar, setAvatar] = useState(user?.avatar ?? '/avatar-monkey-large.jpg');
+  const [avatar, setAvatar] = useState(user?.avatar ?? '/headshot-512.jpg');
   const [customAvatarUrl, setCustomAvatarUrl] = useState('');
 
   const [saved, setSaved] = useState(false);
@@ -247,7 +247,7 @@ function ProfileForm({
     setRole('Teacher');
     setDepartment('General Science');
     setBio('');
-    setAvatar('/avatar-monkey-large.jpg');
+    setAvatar('/headshot-512.jpg');
   };
 
   return (
@@ -314,6 +314,9 @@ function ProfileForm({
 
         <div className="flex items-center gap-2 pt-1">
           <input
+            id="profile-custom-avatar"
+            name="customAvatarUrl"
+            aria-label="Custom avatar URL"
             type="url"
             value={customAvatarUrl}
             onChange={(e) => setCustomAvatarUrl(e.target.value)}
@@ -335,10 +338,12 @@ function ProfileForm({
       <div className="space-y-4">
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
           <div>
-            <label className="text-[11.5px] font-bold text-[var(--color-muted)] uppercase tracking-wider">
+            <label htmlFor="profile-name" className="text-[11.5px] font-bold text-[var(--color-muted)] uppercase tracking-wider">
               Full Name *
             </label>
             <input
+              id="profile-name"
+              name="name"
               type="text"
               value={name}
               onChange={(e) => setName(e.target.value)}
@@ -349,10 +354,12 @@ function ProfileForm({
           </div>
 
           <div>
-            <label className="text-[11.5px] font-bold text-[var(--color-muted)] uppercase tracking-wider">
+            <label htmlFor="profile-email" className="text-[11.5px] font-bold text-[var(--color-muted)] uppercase tracking-wider">
               Email Address *
             </label>
             <input
+              id="profile-email"
+              name="email"
               type="email"
               value={email}
               onChange={(e) => setEmail(e.target.value)}
@@ -372,10 +379,12 @@ function ProfileForm({
           </div>
 
           <div>
-            <label className="text-[11.5px] font-bold text-[var(--color-muted)] uppercase tracking-wider">
+            <label htmlFor="profile-department" className="text-[11.5px] font-bold text-[var(--color-muted)] uppercase tracking-wider">
               Department / Subject
             </label>
             <input
+              id="profile-department"
+              name="department"
               type="text"
               value={department}
               onChange={(e) => setDepartment(e.target.value)}
@@ -386,10 +395,12 @@ function ProfileForm({
         </div>
 
         <div>
-          <label className="text-[11.5px] font-bold text-[var(--color-muted)] uppercase tracking-wider">
+          <label htmlFor="profile-bio" className="text-[11.5px] font-bold text-[var(--color-muted)] uppercase tracking-wider">
             Educator Bio
           </label>
           <textarea
+            id="profile-bio"
+            name="bio"
             rows={2}
             value={bio}
             onChange={(e) => setBio(e.target.value)}
@@ -451,7 +462,7 @@ function SchoolTab() {
   const [formCity, setFormCity] = useState('');
   const [formBoard, setFormBoard] = useState('CBSE');
   const [formTagline, setFormTagline] = useState('');
-  const [formLogo, setFormLogo] = useState('/delhi-public-school-logo-compact.png');
+  const [formLogo, setFormLogo] = useState('/school-crest-dps.jpg');
   const [customLogoUrl, setCustomLogoUrl] = useState('');
   const [isSubmitting, setIsSubmitting] = useState(false);
 
@@ -466,7 +477,7 @@ function SchoolTab() {
     setFormCity('');
     setFormBoard('CBSE');
     setFormTagline('Excellence in Education');
-    setFormLogo('/delhi-public-school-logo-compact.png');
+    setFormLogo('/school-crest-dps.jpg');
     setCustomLogoUrl('');
   };
 
@@ -478,7 +489,7 @@ function SchoolTab() {
     setFormCity(school.city);
     setFormBoard(school.board || 'CBSE');
     setFormTagline(school.tagline || '');
-    setFormLogo(school.logo || '/delhi-public-school-logo-compact.png');
+    setFormLogo(school.logo || '/school-crest-dps.jpg');
     setCustomLogoUrl('');
   };
 
@@ -538,10 +549,12 @@ function SchoolTab() {
       >
         <form onSubmit={handleModalSubmit} className="space-y-3.5">
           <div>
-            <label className="text-[11.5px] font-bold text-[var(--color-muted)] uppercase tracking-wider">
+            <label htmlFor="school-name" className="text-[11.5px] font-bold text-[var(--color-muted)] uppercase tracking-wider">
               School Name *
             </label>
             <input
+              id="school-name"
+              name="schoolName"
               type="text"
               value={formName}
               onChange={(e) => setFormName(e.target.value)}
@@ -553,10 +566,12 @@ function SchoolTab() {
 
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
             <div>
-              <label className="text-[11.5px] font-bold text-[var(--color-muted)] uppercase tracking-wider">
+              <label htmlFor="school-city" className="text-[11.5px] font-bold text-[var(--color-muted)] uppercase tracking-wider">
                 City / Location *
               </label>
               <input
+                id="school-city"
+                name="schoolCity"
                 type="text"
                 value={formCity}
                 onChange={(e) => setFormCity(e.target.value)}
@@ -580,10 +595,12 @@ function SchoolTab() {
           </div>
 
           <div>
-            <label className="text-[11.5px] font-bold text-[var(--color-muted)] uppercase tracking-wider">
+            <label htmlFor="school-tagline" className="text-[11.5px] font-bold text-[var(--color-muted)] uppercase tracking-wider">
               School Tagline / Motto
             </label>
             <input
+              id="school-tagline"
+              name="schoolTagline"
               type="text"
               value={formTagline}
               onChange={(e) => setFormTagline(e.target.value)}
@@ -593,7 +610,7 @@ function SchoolTab() {
           </div>
 
           <div>
-            <label className="text-[11.5px] font-bold text-[var(--color-muted)] uppercase tracking-wider">
+            <label htmlFor="school-custom-logo" className="text-[11.5px] font-bold text-[var(--color-muted)] uppercase tracking-wider">
               School Crest / Logo
             </label>
             <div className="flex items-center gap-2 mt-1.5">
@@ -617,6 +634,8 @@ function SchoolTab() {
               ))}
             </div>
             <input
+              id="school-custom-logo"
+              name="customLogoUrl"
               type="url"
               value={customLogoUrl}
               onChange={(e) => setCustomLogoUrl(e.target.value)}

@@ -126,10 +126,12 @@ export default function ToolkitPage() {
       >
         <div className="space-y-4">
           <div>
-            <label className="text-[11.5px] font-bold text-[var(--color-muted)] uppercase tracking-wider">
+            <label htmlFor="toolkit-prompt" className="text-[11.5px] font-bold text-[var(--color-muted)] uppercase tracking-wider">
               Describe what you need
             </label>
             <textarea
+              id="toolkit-prompt"
+              name="toolkitPrompt"
               value={prompt}
               onChange={(e) => setPrompt(e.target.value)}
               placeholder="e.g. A 45-minute lesson plan for Class 8 Science on Electricity and Circuits..."

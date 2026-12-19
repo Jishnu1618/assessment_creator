@@ -66,8 +66,12 @@ function SchoolModal({ open, onOpenChange }: { open: boolean; onOpenChange: (ope
                   : 'border-[var(--border-subtle)] bg-[var(--color-surface)]/50 hover:bg-[var(--color-surface)]'
               )}
             >
-              <div className="w-10 h-10 rounded-xl overflow-hidden bg-white dark:bg-zinc-900 border border-[var(--border-subtle)] shrink-0 flex items-center justify-center p-1">
-                <img src={school.logo} alt={school.name} className="w-full h-full object-contain" />
+              <div className="w-10 h-10 rounded-xl overflow-hidden bg-white border border-[var(--border-subtle)] shrink-0 flex items-center justify-center p-1">
+                <img
+                  src={school.logo || '/school-crest-dps.jpg'}
+                  alt={school.name}
+                  className="w-full h-full object-contain"
+                />
               </div>
               <div className="flex-1 min-w-0">
                 <div className="flex items-center gap-1.5">
@@ -279,8 +283,12 @@ export default function Sidebar({
             className="btn-press w-full flex items-center gap-3 p-2.5 bg-[var(--surface-card)] rounded-2xl border border-[var(--border-subtle)] shadow-[var(--shadow-xs)] hover:border-[var(--border-strong)] cursor-pointer group text-left"
             aria-label="Select school workspace"
           >
-            <div className="w-10 h-10 rounded-xl overflow-hidden bg-orange-50 dark:bg-orange-950/30 shrink-0 flex items-center justify-center border border-[var(--border-subtle)]">
-              <img src="/Avatar.png" alt="School emblem" className="w-full h-full object-cover" />
+            <div className="w-10 h-10 rounded-xl overflow-hidden bg-white shrink-0 flex items-center justify-center border border-[var(--border-subtle)] p-0.5">
+              <img
+                src={currentSchool?.logo || '/school-crest-dps.jpg'}
+                alt={currentSchool?.name ? `${currentSchool.name} emblem` : 'School emblem'}
+                className="w-full h-full object-contain rounded-lg"
+              />
             </div>
             <div className="flex flex-col min-w-0 flex-1">
               <span className="text-[13.5px] font-bold font-display text-[var(--color-primary)] leading-tight truncate">

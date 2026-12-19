@@ -215,6 +215,9 @@ export default function FilledState() {
           <div className="relative flex items-center w-full md:w-72">
             <Search className="w-4 h-4 text-[var(--color-placeholder)] absolute left-3.5 pointer-events-none" />
             <input
+              id="dashboard-assignment-search"
+              name="assignmentSearch"
+              aria-label="Search assignments"
               type="text"
               placeholder="Search title, subject, class..."
               value={searchQuery}

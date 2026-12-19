@@ -89,6 +89,18 @@ export default function EmptyState() {
         <Plus className="w-4.5 h-4.5 stroke-[2.5]" />
         <span className="text-[14.5px]">Create Your First Assignment</span>
       </button>
+
+      <div className="mt-8 flex flex-wrap items-center justify-center gap-2.5 px-4">
+        <span className="px-3 py-1 rounded-full text-[12px] font-medium bg-[var(--surface-card)] border border-[var(--border-subtle)] text-[var(--color-muted)]">
+          Syllabus RAG Grounding
+        </span>
+        <span className="px-3 py-1 rounded-full text-[12px] font-medium bg-[var(--surface-card)] border border-[var(--border-subtle)] text-[var(--color-muted)]">
+          Multilingual Papers
+        </span>
+        <span className="px-3 py-1 rounded-full text-[12px] font-medium bg-[var(--surface-card)] border border-[var(--border-subtle)] text-[var(--color-muted)]">
+          Print &amp; PDF Ready
+        </span>
+      </div>
     </div>
   );
 }

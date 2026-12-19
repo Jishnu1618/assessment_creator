@@ -29,19 +29,26 @@ export interface School {
 export type Theme = 'light' | 'dark' | 'system';
 export type FontScale = 'compact' | 'default' | 'comfortable';
 
+const LEGACY_AVATAR_PATHS = ['/avatar-monkey-large.jpg', '/avatar-monkey-small.jpg', '/Avatar.png', '/Avatar.svg'];
+const LEGACY_LOGO_PATHS = ['/delhi-public-school-logo-compact.png', '/delhi-public-school-logo-wide.png', '/Avatar.png', '/Avatar.svg'];
+
+const sanitizeAvatar = (src?: string) =>
+  !src || LEGACY_AVATAR_PATHS.includes(src) ? '/headshot-512.jpg' : src;
+
+const sanitizeSchoolLogo = (src?: string) =>
+  !src || LEGACY_LOGO_PATHS.includes(src) ? '/school-crest-dps.jpg' : src;
+
 export const AVATAR_PRESETS = [
-  { id: 'monkey', label: 'Primary Avatar', src: '/avatar-monkey-large.jpg' },
-  { id: 'ape', label: 'Classic Ape', src: '/Avatar.png' },
-  { id: 'mentor', label: 'STEM Mentor', src: 'https://images.unsplash.com/photo-1534528741775-53994a69daeb?w=150&auto=format&fit=crop&q=80' },
-  { id: 'prof_male', label: 'Educator (Male)', src: 'https://images.unsplash.com/photo-1507003211169-0a1dd7228f2d?w=150&auto=format&fit=crop&q=80' },
-  { id: 'prof_female', label: 'Educator (Female)', src: 'https://images.unsplash.com/photo-1573496359142-b8d87734a5a2?w=150&auto=format&fit=crop&q=80' },
-  { id: 'scholar', label: 'Senior Scholar', src: 'https://images.unsplash.com/photo-1500648767791-00dcc994a43e?w=150&auto=format&fit=crop&q=80' },
+  { id: 'lead', label: 'Lead Educator', src: '/headshot-512.jpg' },
+  { id: 'female', label: 'Educator (Female)', src: '/educator-female.jpg' },
+  { id: 'senior', label: 'Senior Professor', src: '/educator-senior.jpg' },
+  { id: 'mentor', label: 'STEM Mentor', src: 'https://images.unsplash.com/photo-1534528741775-53994a69daeb?w=240&auto=format&fit=crop&q=80' },
+  { id: 'prof_male', label: 'Faculty Advisor', src: 'https://images.unsplash.com/photo-1507003211169-0a1dd7228f2d?w=240&auto=format&fit=crop&q=80' },
 ];
 
 export const SCHOOL_LOGO_PRESETS = [
-  { id: 'dps', label: 'Delhi Public School', src: '/delhi-public-school-logo-compact.png' },
-  { id: 'crest', label: 'Royal Academy Crest', src: 'https://images.unsplash.com/photo-1546410531-bb4caa6b424d?w=150&auto=format&fit=crop&q=80' },
-  { id: 'stem', label: 'Global Science Academy', src: 'https://images.unsplash.com/photo-1509062522246-3755977927d7?w=150&auto=format&fit=crop&q=80' },
+  { id: 'dps', label: 'Classic School Crest', src: '/school-crest-dps.jpg' },
+  { id: 'academy', label: 'STEM Academy Crest', src: '/school-crest-academy.jpg' },
 ];
 
 interface AuthStore {
@@ -92,7 +99,7 @@ const defaultUser: UserProfile = {
   name: 'John Doe',
   email: 'john.doe@dps.edu.in',
   role: 'Senior Teacher',
-  avatar: '/avatar-monkey-large.jpg',
+  avatar: '/headshot-512.jpg',
   department: 'Science & Mathematics',
   bio: 'Passionate STEM educator focused on interactive assessments.',
 };
@@ -104,7 +111,7 @@ const defaultSchools: School[] = [
     city: 'Bokaro Steel City',
     board: 'CBSE',
     tagline: 'Service Before Self',
-    logo: '/delhi-public-school-logo-compact.png',
+    logo: '/school-crest-dps.jpg',
     isDefault: true,
   },
   {
@@ -113,7 +120,7 @@ const defaultSchools: School[] = [
     city: 'Ranchi',
     board: 'CBSE',
     tagline: 'Excellence in Learning',
-    logo: '/delhi-public-school-logo-compact.png',
+    logo: '/school-crest-dps.jpg',
     isDefault: true,
   },
   {
@@ -122,7 +129,7 @@ const defaultSchools: School[] = [
     city: 'Dhanbad',
     board: 'CBSE',
     tagline: 'Work is Worship',
-    logo: '/delhi-public-school-logo-compact.png',
+    logo: '/school-crest-academy.jpg',
     isDefault: true,
   },
 ];
@@ -226,7 +233,7 @@ export const useAuthStore = create<AuthStore>()(
           if (res.ok) {
             const data = await res.json();
             if (data && data.name) {
-              set({ user: data });
+              set({ user: { ...data, avatar: sanitizeAvatar(data.avatar) } });
             }
           }
         } catch (err) {
@@ -256,6 +263,7 @@ export const useAuthStore = create<AuthStore>()(
               const formatted = data.map((s) => ({
                 ...s,
                 id: s._id || s.id,
+                logo: sanitizeSchoolLogo(s.logo),
               }));
               set({ availableSchools: formatted });
               // Keep currentSchool in sync if it was selected
@@ -418,6 +426,27 @@ export const useAuthStore = create<AuthStore>()(
         fontScale: state.fontScale,
         interfaceLanguage: state.interfaceLanguage,
       }),
+      onRehydrateStorage: () => (state) => {
+        if (!state) return;
+        if (state.user) {
+          state.user.avatar = sanitizeAvatar(state.user.avatar);
+        }
+        if (state.profiles?.length) {
+          state.profiles = state.profiles.map((p) => ({
+            ...p,
+            avatar: sanitizeAvatar(p.avatar),
+          }));
+        }
+        if (state.currentSchool) {
+          state.currentSchool.logo = sanitizeSchoolLogo(state.currentSchool.logo);
+        }
+        if (state.availableSchools?.length) {
+          state.availableSchools = state.availableSchools.map((s) => ({
+            ...s,
+            logo: sanitizeSchoolLogo(s.logo),
+          }));
+        }
+      },
     }
   )
 );

@@ -56,7 +56,7 @@ function LoginDialog({ open, onOpenChange }: { open: boolean; onOpenChange: (ope
       name: name.trim(),
       email: email.trim(),
       role: role.trim() || 'Teacher',
-      avatar: '/avatar-monkey-large.jpg',
+      avatar: '/headshot-512.jpg',
     });
     toast.success(`Signed in as ${name.trim()}`);
     onOpenChange(false);
@@ -70,7 +70,7 @@ function LoginDialog({ open, onOpenChange }: { open: boolean; onOpenChange: (ope
       description="Access your EduAi educator workspace"
       icon={
         <div className="w-10 h-10 rounded-full overflow-hidden border-2 border-[var(--accent)]/40 shrink-0">
-          <img src="/avatar-monkey-large.jpg" alt="Educator avatar" className="w-full h-full object-cover" />
+          <img src="/headshot-512.jpg" alt="Educator avatar" className="w-full h-full object-cover" />
         </div>
       }
       maxWidthClassName="max-w-sm"
@@ -83,10 +83,12 @@ function LoginDialog({ open, onOpenChange }: { open: boolean; onOpenChange: (ope
         )}
 
         <div>
-          <label className="text-[11.5px] font-bold text-[var(--color-muted)] uppercase tracking-wider">
+          <label htmlFor="login-name" className="text-[11.5px] font-bold text-[var(--color-muted)] uppercase tracking-wider">
             Full Name *
           </label>
           <input
+            id="login-name"
+            name="name"
             type="text"
             value={name}
             onChange={(e) => setName(e.target.value)}
@@ -97,10 +99,12 @@ function LoginDialog({ open, onOpenChange }: { open: boolean; onOpenChange: (ope
         </div>
 
         <div>
-          <label className="text-[11.5px] font-bold text-[var(--color-muted)] uppercase tracking-wider">
+          <label htmlFor="login-email" className="text-[11.5px] font-bold text-[var(--color-muted)] uppercase tracking-wider">
             Email *
           </label>
           <input
+            id="login-email"
+            name="email"
             type="email"
             value={email}
             onChange={(e) => setEmail(e.target.value)}
@@ -120,11 +124,13 @@ function LoginDialog({ open, onOpenChange }: { open: boolean; onOpenChange: (ope
         </div>
 
         <div>
-          <label className="text-[11.5px] font-bold text-[var(--color-muted)] uppercase tracking-wider">
+          <label htmlFor="login-password" className="text-[11.5px] font-bold text-[var(--color-muted)] uppercase tracking-wider">
             Password
           </label>
           <div className="relative mt-1.5">
             <input
+              id="login-password"
+              name="password"
               type={showPwd ? 'text' : 'password'}
               value={password}
               onChange={(e) => setPassword(e.target.value)}
@@ -185,7 +191,7 @@ export default function Header({ onMenuOpen = () => {} }: { onMenuOpen?: () => v
 
   const info = getHeaderInfo();
   const displayName = isLoggedIn && user ? user.name : 'Sign In';
-  const avatarSrc = isLoggedIn && user ? user.avatar : '/avatar-monkey-large.jpg';
+  const avatarSrc = isLoggedIn && user ? user.avatar : '/headshot-512.jpg';
 
   const toggleQuickTheme = () => {
     const next = theme === 'dark' ? 'light' : 'dark';

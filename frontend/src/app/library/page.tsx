@@ -97,10 +97,12 @@ export default function LibraryPage() {
       >
         <form onSubmit={handleAdd} className="space-y-4">
           <div>
-            <label className="text-[11.5px] font-bold text-[var(--color-muted)] uppercase tracking-wider">
+            <label htmlFor="library-title" className="text-[11.5px] font-bold text-[var(--color-muted)] uppercase tracking-wider">
               Title *
             </label>
             <input
+              id="library-title"
+              name="libraryTitle"
               type="text"
               value={newTitle}
               onChange={(e) => setNewTitle(e.target.value)}
@@ -170,6 +172,9 @@ export default function LibraryPage() {
           <div className="relative sm:w-56">
             <Search className="w-3.5 h-3.5 text-[var(--color-placeholder)] absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none" />
             <input
+              id="library-search"
+              name="librarySearch"
+              aria-label="Search library"
               type="text"
               placeholder="Search library..."
               value={search}
