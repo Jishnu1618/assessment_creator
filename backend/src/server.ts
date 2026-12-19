@@ -14,6 +14,7 @@ import groupsRouter from './routes/groups.js';
 import libraryRouter from './routes/library.js';
 import schoolsRouter from './routes/schools.js';
 import profileRouter from './routes/profile.js';
+import toolkitRouter from './routes/toolkit.js';
 
 dotenv.config();
 
@@ -38,6 +39,7 @@ app.use('/api/groups', groupsRouter);
 app.use('/api/library', libraryRouter);
 app.use('/api/schools', schoolsRouter);
 app.use('/api/profile', profileRouter);
+app.use('/api/toolkit', toolkitRouter);
 
 // Health check endpoint
 app.get('/health', (req: Request, res: Response) => {

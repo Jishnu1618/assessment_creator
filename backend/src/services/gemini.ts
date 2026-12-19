@@ -331,3 +331,62 @@ Revise the paper to incorporate all corrections requested by the Critic Agent. E
     throw error;
   }
 };
+
+const TOOLKIT_SYSTEM_PROMPTS: Record<string, string> = {
+  'lesson-plan':
+    'You are an expert curriculum designer. Generate a structured, classroom-ready lesson plan with: 1) Learning Objectives, 2) Materials Needed, 3) Minute-by-Minute Activity Flow, 4) Formative Check Questions, and 5) Homework / Extension. Keep formatting crisp plain text with numbered sections and bullet points (avoid raw markdown ** or # clutter).',
+  rubric:
+    'You are an expert academic assessment designer. Build a clear grading rubric with weighted criteria and 4 performance levels (Exemplary, Proficient, Developing, Needs Improvement) with concrete point descriptors and total score summary. Use crisp plain text formatting.',
+  quiz:
+    'You are an expert educator. Create a classroom-ready quick quiz matching the request, mixing Multiple Choice Questions, Fill-in-the-Blanks, and Short Answer items, followed by a clearly separated Answer Key. Use crisp plain text formatting.',
+  feedback:
+    'You are a thoughtful, constructive educator. Write personalized, encouraging student feedback structured into: 1) Key Strengths, 2) Areas for Improvement, and 3) Actionable Next Steps. Keep tone supportive, specific, and plain text.',
+  summary:
+    'You are an expert teacher who explains complex ideas clearly. Summarize the requested topic into: 1) Core Concept Overview, 2) Key Terms & Definitions, 3) Everyday Analogy, and 4) Quick Revision Takeaways. Use crisp plain text formatting.',
+};
+
+/**
+ * Generates real Gemini output for each tool in AI Teacher's Toolkit
+ */
+export const generateToolkitContent = async (
+  toolId: string,
+  userPrompt: string
+): Promise<string> => {
+  const roleInstruction = TOOLKIT_SYSTEM_PROMPTS[toolId] || TOOLKIT_SYSTEM_PROMPTS['lesson-plan'];
+  const fullPrompt = `${roleInstruction}\n\nTeacher Request:\n${userPrompt}`;
+
+  const modelsToTry = ['gemini-2.5-flash', 'gemini-2.0-flash'];
+  let lastError: unknown;
+
+  for (const modelName of modelsToTry) {
+    let retries = 3;
+    while (retries > 0) {
+      try {
+        console.log(`[Toolkit] Calling Gemini model ${modelName} for "${toolId}" (Retries left: ${retries - 1})...`);
+        const response = await ai.models.generateContent({
+          model: modelName,
+          contents: fullPrompt,
+          config: { temperature: 0.4 },
+        });
+        if (response && response.text) {
+          return response.text.trim();
+        }
+      } catch (err: any) {
+        console.warn(`[Toolkit] Model ${modelName} failed:`, err);
+        lastError = err;
+        const isTransient =
+          err?.status === 'UNAVAILABLE' ||
+          err?.message?.includes('503') ||
+          err?.message?.includes('demand');
+        if (isTransient && retries > 1) {
+          await new Promise((resolve) => setTimeout(resolve, 1500));
+        } else {
+          break;
+        }
+      }
+      retries--;
+    }
+  }
+
+  throw lastError || new Error('All available Gemini models failed to generate toolkit output.');
+};

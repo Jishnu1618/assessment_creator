@@ -15,10 +15,13 @@ import {
 import { toast } from 'sonner';
 import { AppDialog } from '@/components/ui/AppDialog';
 
+const API_BASE_URL = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:5000';
+
 interface Tool {
   id: string;
   name: string;
   description: string;
+  placeholder: string;
   icon: React.ElementType;
   color: string;
   badge?: string;
@@ -29,6 +32,8 @@ const tools: Tool[] = [
     id: 'lesson-plan',
     name: 'Lesson Plan Generator',
     description: 'Generate comprehensive lesson plans aligned to curriculum standards.',
+    placeholder:
+      'e.g. A 45-minute lesson plan for CBSE Class 8 Science on Electroplating and Chemical Effects of Electric Current...',
     icon: BookOpen,
     color: '#FF7950',
     badge: 'Popular',
@@ -37,6 +42,8 @@ const tools: Tool[] = [
     id: 'rubric',
     name: 'Rubric Builder',
     description: 'Create detailed grading rubrics for any assignment type.',
+    placeholder:
+      'e.g. A 20-mark grading rubric for a Class 8 Science lab report on testing conductivity of liquids...',
     icon: FileText,
     color: '#6C63FF',
   },
@@ -44,6 +51,8 @@ const tools: Tool[] = [
     id: 'quiz',
     name: 'Quiz Generator',
     description: 'Auto-generate quizzes with MCQ, fill-in-the-blank, and more.',
+    placeholder:
+      'e.g. A 5-question quick formative quiz for Class 8 on Conductors, Insulators, and Electrolysis with answer key...',
     icon: Brain,
     color: '#00C896',
     badge: 'New',
@@ -52,6 +61,8 @@ const tools: Tool[] = [
     id: 'feedback',
     name: 'Student Feedback Writer',
     description: 'Generate personalized, constructive feedback for student submissions.',
+    placeholder:
+      'e.g. Student Aarav (Class 8) explained copper sulfate electrolysis well but mixed up cathode and anode polarity...',
     icon: Wand2,
     color: '#FF5B8D',
   },
@@ -59,6 +70,8 @@ const tools: Tool[] = [
     id: 'summary',
     name: 'Topic Summarizer',
     description: 'Summarize complex topics into age-appropriate explanations.',
+    placeholder:
+      'e.g. Summarize Electroplating and Electrolysis of Water for 13-year-old CBSE Class 8 students...',
     icon: Sparkles,
     color: '#F59E0B',
   },
@@ -79,14 +92,34 @@ export default function ToolkitPage() {
   };
 
   const handleGenerate = async () => {
-    if (!prompt.trim()) return;
+    if (!activeTool || !prompt.trim()) return;
     setLoading(true);
-    await new Promise((r) => setTimeout(r, 1200));
-    setResult(
-      `[AI Generated ${activeTool?.name} Output]\n\nPrompt: "${prompt.trim()}"\n\n1. Learning Objectives\n• Understand core concepts and real-world applications.\n• Demonstrate mastery through guided practice and structured assessment.\n\n2. Activity Breakdown (45 mins)\n• Warm-up & Inquiry (10m)\n• Core Concept Walkthrough (20m)\n• Formative Check & Wrap-up (15m)`
-    );
-    setLoading(false);
-    toast.success(`${activeTool?.name} draft ready`);
+    setResult('');
+    setCopied(false);
+
+    try {
+      const response = await fetch(`${API_BASE_URL}/api/toolkit/generate`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          toolId: activeTool.id,
+          prompt: prompt.trim(),
+        }),
+      });
+
+      const data = (await response.json()) as { result?: string; message?: string; error?: string };
+      if (!response.ok || !data.result) {
+        throw new Error(data.error || data.message || `Server returned HTTP ${response.status}`);
+      }
+
+      setResult(data.result);
+      toast.success(`${activeTool.name} ready`);
+    } catch (err) {
+      const msg = err instanceof Error ? err.message : 'Failed to generate content';
+      toast.error(msg);
+    } finally {
+      setLoading(false);
+    }
   };
 
   const handleCopyResult = async () => {
@@ -122,11 +155,14 @@ export default function ToolkitPage() {
             </div>
           )
         }
-        maxWidthClassName="max-w-lg"
+        maxWidthClassName="max-w-xl"
       >
         <div className="space-y-4">
           <div>
-            <label htmlFor="toolkit-prompt" className="text-[11.5px] font-bold text-[var(--color-muted)] uppercase tracking-wider">
+            <label
+              htmlFor="toolkit-prompt"
+              className="text-[11.5px] font-bold text-[var(--color-muted)] uppercase tracking-wider"
+            >
               Describe what you need
             </label>
             <textarea
@@ -134,7 +170,7 @@ export default function ToolkitPage() {
               name="toolkitPrompt"
               value={prompt}
               onChange={(e) => setPrompt(e.target.value)}
-              placeholder="e.g. A 45-minute lesson plan for Class 8 Science on Electricity and Circuits..."
+              placeholder={activeTool?.placeholder}
               rows={4}
               className="mt-1.5 w-full px-3.5 py-3 rounded-2xl border border-[var(--border-subtle)] bg-[var(--background)] text-[14px] text-[var(--color-primary)] placeholder:text-[var(--color-placeholder)] outline-none focus:border-[var(--accent)] focus:ring-2 focus:ring-[var(--accent)]/15 resize-none"
             />
@@ -149,12 +185,12 @@ export default function ToolkitPage() {
             {loading ? (
               <>
                 <Loader2 className="w-4 h-4 animate-spin" />
-                <span>Generating...</span>
+                <span>Generating with Gemini...</span>
               </>
             ) : (
               <>
                 <Sparkles className="w-4 h-4" />
-                <span>Generate with AI</span>
+                <span>{result ? 'Regenerate with AI' : 'Generate with AI'}</span>
               </>
             )}
           </button>
@@ -173,9 +209,11 @@ export default function ToolkitPage() {
                   <span>{copied ? 'Copied' : 'Copy'}</span>
                 </button>
               </div>
-              <pre className="text-[13.5px] font-sans text-[var(--color-primary)] whitespace-pre-wrap leading-relaxed max-w-[65ch] select-text">
-                {result}
-              </pre>
+              <div className="max-h-[300px] overflow-y-auto overscroll-contain pr-1">
+                <pre className="text-[13.5px] font-sans text-[var(--color-primary)] whitespace-pre-wrap leading-relaxed max-w-[65ch] select-text">
+                  {result}
+                </pre>
+              </div>
             </div>
           )}
         </div>
