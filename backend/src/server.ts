@@ -4,6 +4,7 @@ import { WebSocketServer, WebSocket } from 'ws';
 import cors from 'cors';
 import dotenv from 'dotenv';
 import url from 'url';
+import mongoose from 'mongoose';
 
 import { connectDB } from './config/db.js';
 import { startAssignmentWorker } from './queue/assignmentQueue.js';
@@ -40,7 +41,12 @@ app.use('/api/profile', profileRouter);
 
 // Health check endpoint
 app.get('/health', (req: Request, res: Response) => {
-  res.json({ status: 'healthy', timestamp: new Date() });
+  const dbConnected = mongoose.connection.readyState === 1;
+  res.status(dbConnected ? 200 : 503).json({
+    status: dbConnected ? 'healthy' : 'degraded',
+    database: dbConnected ? 'connected' : 'disconnected',
+    timestamp: new Date(),
+  });
 });
 
 // Setup WebSocket server

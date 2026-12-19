@@ -780,7 +780,14 @@ export const useStore = create<EduStore>((set, get) => ({
       }
 
       if (!response.ok) {
-        throw new Error('Failed to create assignment on backend server');
+        let serverMsg = `Server returned HTTP ${response.status}`;
+        try {
+          const errJson = (await response.json()) as { error?: string; message?: string };
+          serverMsg = errJson.error || errJson.message || serverMsg;
+        } catch {
+          // Ignore non-JSON error body
+        }
+        throw new Error(serverMsg);
       }
 
       const createdAssignment = await response.json();
@@ -877,7 +884,11 @@ export const useStore = create<EduStore>((set, get) => ({
         generationStatus: 'failed', 
         generationProgress: 100 
       });
-      toast.error('Unable to reach the backend server. Ensure Express is running.');
+      const message =
+        error instanceof Error && error.message && error.message !== 'Failed to fetch'
+          ? `Backend error: ${error.message}`
+          : 'Unable to reach the backend server. Ensure Express is running.';
+      toast.error(message);
     }
   },
 
