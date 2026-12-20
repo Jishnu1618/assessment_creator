@@ -71,17 +71,23 @@ Customizable printable assessment papers featuring a segmented view toggle (`Com
 ![System Architecture & Data Flow](./screenshots/architecture.png)
 
 1. **Client Submission**: Next.js 16 + Zustand sends `POST /api/assignments` (JSON or multipart syllabus PDF/image) to the Express API.
-2. **Queue / Inline Bypass**: BullMQ enqueues the job in Redis when available, or seamlessly runs inline async tasks when Redis is offline.
-3. **RAG + LLM Generation**: ChromaDB retrieves relevant syllabus chunks (if attached) and Gemini 2.5 Flash generates structured questions & answer keys with multi-model retry.
+2. **Queue / Inline Bypass**: BullMQ enqueues the job in Redis when available (with optional 1h result cache), or seamlessly bypasses the queue to run inline async tasks when Redis is offline.
+3. **RAG + 3-Agent Self-Reflection Loop**:
+   * **Optional RAG (`Syllabus Analyst`, `10–25%`)**: Indexes and retrieves syllabus excerpts from ChromaDB (`gemini-embedding-001`, `topK=4`). Falls back cleanly to direct parsing / skipping RAG if ChromaDB is unavailable or no file is attached.
+   * **Agent 1 — Drafting Agent (`35%`)**: Generates the initial structured question paper & answer key (`responseSchema`, `temp: 0.2`).
+   * **Agent 2 — Critic Agent (`60%`)**: Audits guidelines, Bloom's Taxonomy difficulty tags, answer keys, and language compliance (`criticSchema`, `temp: 0.1`), scoring `0–100`.
+   * **Agent 3 — Revision Agent (`85%`, conditional)**: Runs if `score < 85` to apply all Critic feedback; otherwise approved papers bypass revision straight to **KeyGen Output (`95% → 100%`)**.
+   * **Multi-Model LLM Fallback (`callGeminiModel`)**: All agents call `gemini-2.5-flash` with **3× retry (1.5s backoff on `503`/demand spikes)**, fall back to `gemini-2.0-flash` (**3× retry**), and mark `status: "failed"` on exhaustion (zero silent mock data).
 4. **Persistence & Streaming**: Completed papers are saved to MongoDB while `wsManager` streams live WebSocket progress ticks (`10%` → `100%`) back to the client for instant rendering and PDF export.
 
 ### 🛰️ Live WebSocket Progress Ticks
 The server keeps the client informed of the heavy generation steps via secure, real-time WebSockets (`ws://` / `wss://`):
-* `10%`: Analyzing syllabus details and guidelines.
-* `40%`: Uploading references and connecting with Gemini AI.
-* `60%`: Drafting high-fidelity questions matching marks.
-* `80%`: Structuring detailed answers and teacher grading keys.
-* `100%`: Finalizing printable paper layout.
+* `10%–25%`: Syllabus Analyst ingests & retrieves ChromaDB excerpts (or falls back cleanly).
+* `35%`: Drafting Agent generates initial questions and answer key.
+* `60%`: Critic Agent audits rubric adherence, Bloom's Taxonomy, and accuracy.
+* `85%`: Revision Agent refines the paper based on Critic feedback *(skipped if score ≥ 85)*.
+* `95%`: KeyGen Output finalizes grading keys and formulas.
+* `100%`: Completed — ready for preview and PDF export.
 
 ---
 
