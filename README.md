@@ -68,7 +68,7 @@ Customizable printable assessment papers featuring a segmented view toggle (`Com
 
 ## 📐 System Architecture & Data Flow
 
-![System Architecture & Data Flow](./screenshots/architecture.png)
+![System Architecture & Data Flow](screenshots/architecture.png)
 
 1. **Client Submission**: Next.js 16 + Zustand sends `POST /api/assignments` (JSON or multipart syllabus PDF/image) to the Express API.
 2. **Queue / Inline Bypass**: BullMQ enqueues the job in Redis when available (with optional 1h result cache), or seamlessly bypasses the queue to run inline async tasks when Redis is offline.
